@@ -11,17 +11,25 @@ const CARD_SELECTOR = [
   ".mission-card",
   ".cap-card-row",
   ".erp-card",
-  ".erp-interactive-console",
-  ".shader-monitor-card",
+  ".work-window",
+  ".work-index",
   ".case-card",
   ".faq-item",
   ".svc-card",
   ".svc-fit-list",
   ".svc-other-row",
   ".svc-cta-band",
+  ".work-shot",
+  ".case-stat-grid.work-facts",
   ".contact-form-col",
   ".whatsapp-quick-btn",
 ].join(", ");
+
+// Small parts that follow their card in, one after another and more softly
+const SOFT_SELECTOR = ".about-creds-strip > div";
+
+// Screenshots that drift a little against the scroll, for depth
+const DRIFT_SELECTOR = ".work-shot-frame, .case-shot";
 
 // On phones the hero card and metrics sit below the first screen, so they
 // enter on scroll like every other card. On desktop the CSS arrival owns them.
@@ -111,6 +119,86 @@ export default function MotionDirector() {
           },
         });
       }
+
+      /* ---------------- Scroll-linked touches ----------------
+         They use the separate `translate` property or a class, never
+         `transform`, so they can never fight an entrance animation. */
+
+      // Hero: on the way out the headline lines drift up at different speeds,
+      // the top one fastest, so the headline opens up as it leaves
+      const hero = document.querySelector(".hero-section");
+      const heroLayers = [
+        ...Array.from(document.querySelectorAll(".hero-headline .hl-line")).map((el, i) => [el, 64 - i * 19]),
+        ...Array.from(document.querySelectorAll(".hero-subhead")).map((el) => [el, 18]),
+      ];
+      if (hero && heroLayers.length) {
+        ScrollTrigger.create({
+          trigger: hero,
+          start: "top top",
+          end: "bottom top",
+          onUpdate: (self) => {
+            heroLayers.forEach(([el, distance]) => {
+              el.style.translate = `0 ${(-self.progress * distance).toFixed(1)}px`;
+            });
+          },
+        });
+        cleanups.push(() => heroLayers.forEach(([el]) => el.style.removeProperty("translate")));
+      }
+
+      // How we work: a step is lit once it has risen past the reading line
+      // (72% down the screen) and goes dark again when scrolled back below it.
+      // Worked out from where the steps are, so it also holds after a reload
+      // anywhere on the page.
+      const steps = Array.from(document.querySelectorAll(".mission-step"));
+      if (steps.length) {
+        const light = () => {
+          const line = window.innerHeight * 0.72;
+          steps.forEach((card) => card.classList.toggle("is-lit", card.getBoundingClientRect().top < line));
+        };
+        ScrollTrigger.create({
+          trigger: steps[0].parentElement,
+          start: "top bottom",
+          end: "bottom top",
+          onUpdate: light,
+          onRefresh: light,
+        });
+        light();
+      }
+
+      // ERP: the rented-software drawbacks are struck through one by one,
+      // then the custom ERP's points check in (once)
+      const erpDeck = document.querySelector(".erp-cards-deck");
+      if (erpDeck) {
+        if (erpDeck.getBoundingClientRect().top < window.innerHeight * 0.68) {
+          erpDeck.classList.add("is-told");
+        } else {
+          ScrollTrigger.create({
+            trigger: erpDeck,
+            start: "top 68%",
+            once: true,
+            onEnter: () => erpDeck.classList.add("is-told"),
+          });
+        }
+      }
+
+      // Project screenshots drift a little against the scroll
+      document.querySelectorAll(DRIFT_SELECTOR).forEach((frame) => {
+        const img = frame.querySelector("img");
+        if (!img) return;
+        frame.classList.add("has-drift");
+        ScrollTrigger.create({
+          trigger: frame,
+          start: "top bottom",
+          end: "bottom top",
+          onUpdate: (self) => {
+            img.style.translate = `0 ${((0.5 - self.progress) * 7).toFixed(2)}%`;
+          },
+        });
+        cleanups.push(() => {
+          frame.classList.remove("has-drift");
+          img.style.removeProperty("translate");
+        });
+      });
     });
 
     /* ---------------- Entrances ---------------- */
@@ -161,6 +249,34 @@ export default function MotionDirector() {
       return true;
     };
 
+    // A figure built around one whole number counts up as its card arrives
+    // ("75%", "72", "~10 min"); words ("P&L", "Photos") are left as written
+    const countUp = (card, delay) => {
+      if (calm) return;
+      card.querySelectorAll(".stat-count-str").forEach((el) => {
+        const text = el.textContent;
+        const match = /^(\D*)(\d{1,4})(\D*)$/.exec(text);
+        if (!match || Number(match[2]) < 2) return;
+        const [, before, digits, after] = match;
+        const state = { n: 0 };
+        gsap.to(state, {
+          n: Number(digits),
+          duration: 0.9,
+          delay: delay + 0.2,
+          ease: "power2.out",
+          onUpdate: () => {
+            el.textContent = `${before}${Math.round(state.n)}${after}`;
+          },
+          onComplete: () => {
+            el.textContent = text;
+          },
+          onInterrupt: () => {
+            el.textContent = text;
+          },
+        });
+      });
+    };
+
     const reveal = (el, delay) => {
       if (el.dataset.rv === "title" && !calm && enterLines(el, delay)) {
         // The lines carry the animation; the heading itself is simply shown
@@ -168,11 +284,13 @@ export default function MotionDirector() {
         return;
       }
       enter(el, delay);
+      countUp(el, delay);
     };
 
     const failOpen = () => {
       if (observer) observer.disconnect();
       document.querySelectorAll(".rv").forEach(settle);
+      document.querySelectorAll(".bar-wait").forEach((el) => el.classList.remove("bar-wait", "bar-in"));
     };
 
     const onAnimationEnd = (e) => {
@@ -190,13 +308,24 @@ export default function MotionDirector() {
     try {
       if (!("IntersectionObserver" in window)) throw new Error("no observer");
 
+      // Cards in a sideways swipe rail (phones) arrive together, left to right,
+      // as soon as the rail itself comes into view; otherwise the cards still
+      // off to the side would wait until each one is swiped in
+      const railGroups = new Map();
+
       observer = new IntersectionObserver(
         (entries) => {
           const entering = [];
+          const queued = new Set();
           entries.forEach((entry) => {
             if (entry.isIntersecting) {
-              observer.unobserve(entry.target);
-              entering.push(entry);
+              const group = railGroups.get(entry.target) || [entry.target];
+              group.forEach((el) => {
+                if (queued.has(el) || !el.classList.contains("rv") || el.classList.contains("rv-in")) return;
+                queued.add(el);
+                observer.unobserve(el);
+                entering.push(el === entry.target ? entry : { target: el, boundingClientRect: el.getBoundingClientRect() });
+              });
             } else if (entry.boundingClientRect.bottom < 0) {
               // Already scrolled past (a reload half-way down): just show it
               observer.unobserve(entry.target);
@@ -235,7 +364,37 @@ export default function MotionDirector() {
       });
 
       document.querySelectorAll(CARD_SELECTOR).forEach((el) => watch(el));
+      document.querySelectorAll(SOFT_SELECTOR).forEach((el) => watch(el, "soft"));
       if (compact) document.querySelectorAll(COMPACT_HERO_SELECTOR).forEach((el) => watch(el));
+
+      // Each section's coloured top bar draws itself in as the section arrives
+      if (!calm) {
+        const barObserver = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (!entry.isIntersecting) return;
+              barObserver.unobserve(entry.target);
+              entry.target.classList.add("bar-in");
+            });
+          },
+          { rootMargin: "0px 0px -10% 0px" }
+        );
+        document.querySelectorAll(".section-wrap").forEach((section) => {
+          if (section.getBoundingClientRect().top < viewportHeight) return;
+          section.classList.add("bar-wait");
+          barObserver.observe(section);
+        });
+        cleanups.push(() => barObserver.disconnect());
+      }
+
+      document.querySelectorAll(".cases-row-deck").forEach((deck) => {
+        if (deck.scrollWidth <= deck.clientWidth + 4) return; // not a sideways rail on this screen
+        const cards = Array.from(deck.children).filter((el) => el.classList.contains("rv"));
+        cards.forEach((card) => {
+          card.dataset.rv = "side";
+          railGroups.set(card, cards);
+        });
+      });
 
       document.addEventListener("animationend", onAnimationEnd);
       cleanups.push(() => document.removeEventListener("animationend", onAnimationEnd));

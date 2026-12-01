@@ -2,7 +2,7 @@ import { Plus_Jakarta_Sans, Instrument_Serif, Space_Mono } from "next/font/googl
 import "./globals.css";
 import JsonLd from "@/components/JsonLd";
 import { SERVICES } from "@/lib/services";
-import { SITE } from "@/lib/site";
+import { SITE, PROFILE_LINKS } from "@/lib/site";
 
 const TITLE = `${SITE.title} | ${SITE.name}`;
 const SHARE_IMAGE = { url: "/og/home.jpg", width: 1200, height: 630, alt: `${SITE.name}: ${SITE.title}` };
@@ -89,7 +89,8 @@ const organization = {
       })),
       knowsAbout: SERVICES.map((service) => service.name),
       ...(SITE.whatsapp ? { telephone: `+${SITE.whatsapp}` } : {}),
-      ...(SITE.profiles.length ? { sameAs: SITE.profiles } : {}),
+      // Social and other profiles, once their addresses are filled in (lib/site.js)
+      ...(PROFILE_LINKS.length ? { sameAs: PROFILE_LINKS } : {}),
     },
     {
       "@type": "WebSite",

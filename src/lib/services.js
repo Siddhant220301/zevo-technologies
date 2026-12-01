@@ -5,10 +5,13 @@
 // description, its structured data and its sitemap entry all come from the
 // entry. `face` is the matching face of the 3D die and `chip` the matching
 // chip in the enquiry form. `titleLead`, `titleAccent` and `titleTail`
-// together make the page heading.
+// together make the page heading. Real projects that use a service are listed
+// on its page automatically (see `services` in lib/work.js).
 //
-// Everything written here restates what the home page already promises.
-export const SERVICES_UPDATED = "2026-11-16";
+// Promises that apply to every project (pricing, timing, ownership) live in
+// PROJECT_STEPS and the home page FAQ, not in each service, so they are not
+// repeated six times.
+export const SERVICES_UPDATED = "2026-11-29";
 
 export const SERVICES = [
   {
@@ -16,52 +19,52 @@ export const SERVICES = [
     chip: "erp",
     face: 0,
     code: "01 // CUSTOM ERP",
-    name: "Custom ERP & Operations Software",
+    name: "Custom ERP Software",
     titleLead: "Custom ERP software, built around how your business",
     titleAccent: "runs",
-    metaTitle: "Custom ERP Software Development",
+    metaTitle: "Custom ERP Software Development in India",
     metaDescription:
-      "Custom ERP for inventory, GST e-invoicing, payroll and reporting, built around your workflow. Delivered in 4 to 6 weeks. You own the code, with no per-user fees.",
-    lead: "We build custom ERP and operations software for businesses that have outgrown spreadsheets and rigid off-the-shelf tools. Inventory, invoicing, attendance and reporting live in one fast system that you own outright.",
+      "Custom ERP software for stock, GST billing, attendance and reports, built around how you work. See the ERPs we built for a business school and a caterer.",
+    lead: "We build ERP software for businesses that have outgrown spreadsheets and rented tools. Stock, billing, people and reports live in one system made for the way you work.",
     body: [
-      "Off-the-shelf ERP software forces your team into complicated setups and screens that do not match how you work, and it charges for every user, every month. A custom ERP is the opposite: it is shaped around your process, it loads instantly on office workstations, warehouse handhelds and phones, and it belongs to your business.",
-      "A typical custom ERP is delivered in 4 to 6 weeks. We build in 2-week sprints, so you test working software on a live staging link long before launch.",
+      "Most ERP software is made for an average business, so your team ends up changing how it works to fit the software. A custom ERP starts from your process instead: your forms, your approvals, your reports. Your staff get screens that make sense from day one.",
+      "We have built ERPs for very different businesses. IPS ERP runs attendance, marks and placements for a business school, and the Doorbeen ERP plans catering events across three branches.",
     ],
     includes: [
       {
-        title: "Inventory & warehouse",
-        text: "Track stock in real time across multiple distribution hubs. Purchase orders are raised automatically when stock reaches its reorder level, and barcode scanners sync without lag.",
+        title: "Stock & purchasing",
+        text: "Live stock across branches and warehouses, purchase orders from what is running low, and barcode scanning.",
       },
       {
-        title: "GST e-invoicing & e-way bills",
-        text: "Generate GST invoices with IRN and QR codes automatically, create e-way bills for every dispatch, and reconcile payments against your bank feeds.",
+        title: "Billing & GST",
+        text: "Quotations, GST invoices with IRN and QR codes, e-way bills and payment tracking.",
       },
       {
-        title: "Team attendance & payroll",
-        text: "Track check-ins, floor attendance and shift rosters without manual registers. Payroll and payslips are calculated with statutory PF and ESIC deductions.",
+        title: "People & attendance",
+        text: "Attendance, shifts, leave approvals and payroll with PF and ESIC.",
       },
       {
-        title: "Dashboards & daily reports",
-        text: "See daily sales, pending dispatches, low-stock alerts and margins in one executive dashboard, with a daily summary delivered to WhatsApp.",
+        title: "Dashboards & reports",
+        text: "The numbers that matter on one screen, and a daily summary on WhatsApp.",
       },
     ],
     fit: [
-      "Stock, orders and invoices live in separate spreadsheets that never agree.",
-      "You pay per user, every month, for software your staff struggle to use.",
-      "Your workflow does not fit the screens an off-the-shelf ERP gives you.",
+      "Stock, orders and invoices sit in spreadsheets that never agree.",
+      "You pay for every user, every month, for software your team avoids.",
+      "Your way of working does not fit the screens a ready-made ERP gives you.",
     ],
     faqs: [
       {
-        q: "How long does a custom ERP take to build?",
-        a: "A typical custom ERP is delivered in 4 to 6 weeks. Work runs in 2-week sprints, and each sprint ends with a working release your team can test on a live staging link.",
+        q: "Can one ERP run several branches?",
+        a: "Yes. The Doorbeen ERP runs three branches from one login, and each branch keeps its own menus, stock and accounts.",
       },
       {
-        q: "Is the invoicing GST compliant?",
-        a: "Yes. Invoices are generated with IRN and QR codes, and e-way bills are created for dispatches.",
+        q: "Is the billing GST compliant?",
+        a: "Yes. Invoices can carry IRN and QR codes, and e-way bills can be created for every dispatch.",
       },
       {
-        q: "Do we pay per user?",
-        a: "No. There are no per-seat charges and no recurring licence fees. You add users as your team grows.",
+        q: "Can you bring in our existing data?",
+        a: "Yes. Existing records such as stock lists, customer lists or student rosters are imported before you go live, so nobody types them in again.",
       },
     ],
   },
@@ -69,54 +72,53 @@ export const SERVICES = [
     slug: "interactive-web-experiences",
     chip: "interactive",
     face: 1,
-    code: "02 // INTERACTIVE WEB",
-    name: "Interactive Web & Product Showcases",
-    titleLead: "Interactive web experiences that let customers",
-    titleAccent: "explore",
-    titleTail: "your product",
-    metaTitle: "Interactive Web & Product Showcases",
+    code: "02 // WEBSITES",
+    name: "Websites & 3D Experiences",
+    titleLead: "Websites that turn visitors into",
+    titleAccent: "enquiries",
+    metaTitle: "Website Design & Interactive 3D Experiences",
     metaDescription:
-      "Interactive product visualisers, 360° views and configurators that run fast in the browser, on phones and desktops. Designed and engineered by one studio.",
-    lead: "We design and engineer interactive web experiences: product visualisers, 360° views and configurators that let customers explore every detail and buy with confidence.",
+      "Fast business websites in English and Hindi, and interactive 3D product showcases that run in the browser. See the hospital website we designed.",
+    lead: "We design and build fast business websites, from a hospital's site in English and Hindi to interactive 3D showcases like the die on our home page.",
     body: [
-      "A photo shows a product from one angle. An interactive showcase lets a customer turn it, change its colour and see the result at once, right in the browser, with nothing to install. The die on this site is a small example of the same engineering.",
-      "Every experience is built for speed first, so it stays smooth on phones as well as desktops, and it is designed by the same team that writes the code.",
+      "A website has one job: help the right visitor take the next step, whether that is booking an appointment, sending an enquiry or buying a product. We keep pages simple, quick and easy to read on a phone.",
+      "When a product needs to be seen from every side, we go further: 3D viewers and configurators that run straight in the browser, with nothing to install.",
     ],
     includes: [
       {
-        title: "Product visualisers",
-        text: "High-performance viewers that let customers inspect a product and its materials from every side.",
+        title: "Business websites",
+        text: "Clear pages for your services, people and prices, built to bring in calls and enquiries.",
       },
       {
-        title: "Configurators",
-        text: "Customers choose colours and features and see the product update instantly.",
+        title: "English & Hindi",
+        text: "Sites that switch language in one tap, like the Agarwal Hospital website.",
       },
       {
-        title: "Launch pages",
-        text: "Pages that present a new product with motion, depth and detail.",
+        title: "3D showcases",
+        text: "Products customers can turn, zoom and configure in the browser.",
       },
       {
-        title: "Fast on every device",
-        text: "Lightweight engineering that loads quickly on mobile browsers and desktops alike.",
+        title: "Ready for Google",
+        text: "Fast pages, clean structure and share images, so search results and WhatsApp previews show you well.",
       },
     ],
     fit: [
-      "Customers need to see a product from every angle before they buy.",
-      "Your product comes in many colours, materials or options.",
-      "A launch deserves more than a gallery of photos.",
+      "Your website is slow, dated or hard to use on a phone.",
+      "Customers ask the same questions every time before they call.",
+      "Your product needs to be seen from every angle before people buy.",
     ],
     faqs: [
       {
-        q: "Does it work on phones?",
-        a: "Yes. Experiences are engineered to load fast and stay smooth on mobile browsers as well as desktops.",
+        q: "Can the website be in Hindi as well as English?",
+        a: "Yes. The Agarwal Hospital website switches between English and Hindi in one tap.",
       },
       {
-        q: "Do visitors need to install anything?",
-        a: "No. Everything runs in the browser.",
+        q: "Can visitors book or enquire on WhatsApp?",
+        a: "Yes. A button can open WhatsApp with a ready-made message, so the visitor only has to press send.",
       },
       {
-        q: "Who owns the finished work?",
-        a: "You do. The source code is handed over to you, with no recurring licence fees.",
+        q: "Do 3D experiences work on phones?",
+        a: "Yes. They are built to stay smooth on phones as well as computers, with nothing to install.",
       },
     ],
   },
@@ -124,54 +126,50 @@ export const SERVICES = [
     slug: "whatsapp-workflow-automation",
     chip: "automation",
     face: 2,
-    code: "03 // AUTOMATION",
+    code: "03 // WHATSAPP",
     name: "WhatsApp & Workflow Automation",
-    titleLead: "WhatsApp and workflow automation that does the",
+    titleLead: "WhatsApp automation that does the",
     titleAccent: "routine",
     titleTail: "work",
-    metaTitle: "WhatsApp & Workflow Automation",
+    metaTitle: "WhatsApp Automation for Business",
     metaDescription:
-      "Automated order alerts, dispatch notifications, daily business summaries on WhatsApp and document processing, built around how your business works.",
-    lead: "We automate the routine messages and paperwork that slow a business down: customer order alerts, dispatch notifications, daily summaries on WhatsApp and document processing.",
+      "Automatic WhatsApp order updates, reminders, dispatch alerts and daily business summaries, built around how your business already works.",
+    lead: "We automate the messages and paperwork your team repeats every day: order updates, reminders, dispatch alerts and the daily numbers.",
     body: [
-      "In a growing business, a lot of time goes into telling people what just happened: the order is confirmed, the consignment has left, the numbers for the day are in. These are the same messages every day, and they can send themselves.",
-      "We build automations around your actual workflow, on their own or as part of a custom system, so your team stops copying information from one place to another.",
+      "A lot of time goes into telling people what just happened: the order is confirmed, the delivery has left, today's sales are in. These messages are the same every day, so they can send themselves.",
+      "We build automation into new software or connect it to the system you use now, so your team stops copying information from one place to another.",
     ],
     includes: [
       {
-        title: "Customer order alerts",
-        text: "Customers receive order updates automatically, without anyone typing them.",
+        title: "Order & delivery updates",
+        text: "Customers get every update on WhatsApp without anyone typing it.",
       },
       {
-        title: "Dispatch notifications",
-        text: "A message goes out the moment a consignment is dispatched.",
+        title: "Reminders",
+        text: "Payment, appointment and renewal reminders that go out on time.",
       },
       {
-        title: "Daily business summary",
-        text: "Owners receive the daily sales, pending dispatches and low-stock alerts on WhatsApp.",
+        title: "Daily summary",
+        text: "Owners get the day's sales, pending work and low-stock alerts every evening.",
       },
       {
-        title: "Document processing",
-        text: "Routine documents are processed automatically instead of by hand.",
+        title: "Paperwork",
+        text: "Routine documents are read and filed automatically instead of by hand.",
       },
     ],
     fit: [
-      "Your team sends the same updates to customers by hand every day.",
-      "Owners wait for someone to compile the daily numbers.",
-      "Staff re-type information from documents into another system.",
+      "Your team sends the same updates by hand every day.",
+      "You wait for someone to put together the day's numbers.",
+      "Staff re-type information from one system into another.",
     ],
     faqs: [
       {
-        q: "Can it work with a custom ERP?",
-        a: "Yes. Automations can be part of a custom operations system, for example low-stock alerts and a daily business summary on WhatsApp.",
+        q: "Can it work with our ERP?",
+        a: "Yes. Alerts and summaries can come straight from your ERP, for example a low-stock alert or the evening sales summary.",
       },
       {
-        q: "How quickly can we start?",
-        a: "Send a short brief and you receive a scope breakdown and milestone estimate within 24 hours. Work is then delivered in 2-week sprints.",
-      },
-      {
-        q: "Who owns the automation?",
-        a: "You do. The source code and access are handed over to your team.",
+        q: "Do our customers need to install anything?",
+        a: "No. Messages arrive in the WhatsApp they already use.",
       },
     ],
   },
@@ -179,49 +177,52 @@ export const SERVICES = [
     slug: "motion-design",
     chip: "motion",
     face: 3,
-    code: "04 // MOTION DESIGN",
-    name: "Motion Design & Visual Assets",
-    titleLead: "Motion design that makes your product",
-    titleAccent: "stand out",
-    metaTitle: "Motion Design & Product Animation",
+    code: "04 // FILMS",
+    name: "Product Films & Motion Design",
+    // No client project yet: the proof is our own products, shown in motion
+    // in "Our work" on the home page
+    proofLink: { href: "/#cases", label: "SEE OUR PRODUCTS IN MOTION" },
+    titleLead: "Product films that show what your product",
+    titleAccent: "does",
+    metaTitle: "Product Videos & Motion Design",
     metaDescription:
-      "Product animations, explainer reels and kinetic motion graphics that show what your product does. Designed by the same studio that builds your software.",
-    lead: "We design crisp product animations, explainer reels and distinctive brand visuals that show what your product does in seconds.",
+      "Short product films, explainer videos and motion graphics that show what your product does in seconds, for your website, ads or a launch.",
+    lead: "We make short product films, explainers and motion graphics that show what your product does in seconds, not paragraphs.",
     body: [
-      "Some things are easier to show than to explain. A short film can walk a customer through a product, a kinetic sequence can turn a set of numbers into a story, and a launch reel can give a new release the entrance it deserves.",
-      "Because the same studio designs and engineers software, the motion work matches the product exactly, and it can be built straight into your website.",
+      "Some things are easier to show than to explain. A 20-second film can walk a customer through your app, turn a list of features into a story, or give a launch the entrance it deserves.",
+      "We make films for our own software too, shown with each project in Our Work on our home page. Because we also build software, our films show real screens and real workflows, not stock footage.",
     ],
     includes: [
       {
-        title: "Product launch films",
-        text: "A cinematic reveal of your product, for a launch or for your homepage.",
+        title: "Product films",
+        text: "A short, cinematic look at your product for your homepage, ads or a launch.",
       },
       {
-        title: "Kinetic motion graphics",
-        text: "Type, shapes and numbers in motion, for explainers and short clips.",
+        title: "Explainers",
+        text: "Walkthroughs that show how your app or system works, step by step.",
       },
       {
-        title: "Explainer reels",
-        text: "Short walkthroughs that show how a product or a system works.",
+        title: "Social clips",
+        text: "Vertical cuts for Instagram, Reels and WhatsApp status.",
       },
       {
-        title: "Brand visuals",
-        text: "A distinctive visual language that carries across web, product and film.",
+        title: "Website motion",
+        text: "Animation built straight into your website, like the die on our home page.",
       },
     ],
     fit: [
-      "A product is hard to explain in words alone.",
-      "A launch needs a film, not just a page.",
-      "Your website and your videos look like they come from different companies.",
+      "Your product is hard to explain in words alone.",
+      "You need short videos for social media or ads.",
+      "A launch needs more than a page of screenshots.",
     ],
     faqs: [
       {
-        q: "Can the motion work be used on our website?",
-        a: "Yes. We design interactive web components as well as films, so motion can be built directly into the site.",
+        q: "Which formats do you deliver?",
+        a: "Widescreen for websites and YouTube, and vertical versions for Instagram, Reels and WhatsApp.",
       },
       {
-        q: "Do you only make videos?",
-        a: "No. We also build the software and websites they belong to. One team covers design, engineering and motion.",
+        q: "Can the film show our real software?",
+        a: "Yes. We use real screens from your product, so customers see exactly what they will get.",
       },
     ],
   },
@@ -230,53 +231,48 @@ export const SERVICES = [
     chip: "webapp",
     face: 4,
     code: "05 // WEB APPS",
-    name: "Web Application Development",
-    titleLead: "Web applications that load fast and are",
+    name: "Web Apps & SaaS",
+    titleLead: "Web apps and SaaS products that are fast, simple and",
     titleAccent: "yours",
-    titleTail: "to keep",
-    metaTitle: "Web Application Development with Next.js",
+    metaTitle: "Web App & SaaS Development in India",
     metaDescription:
-      "Fast, modern web applications, portals and landing pages built with Next.js. Working releases every 2 weeks, 100% code ownership and no per-user fees.",
-    lead: "We build modern, fast-loading web applications, portals and landing pages with Next.js and modern web standards.",
+      "Web apps, customer portals, dashboards and complete SaaS products, fast on phones and computers. See the restaurant ordering and billing system we built.",
+    lead: "We build web apps, customer portals, dashboards and complete SaaS products that open in any browser and stay quick on every device.",
     body: [
-      "A web application is software your customers or your team open in a browser: a portal, a dashboard, a booking or ordering system. It has to load instantly, work on a phone as well as a workstation, and keep working as the business grows.",
-      "We architect the database, design the interface and write the code as one team. You see a working release every 2 weeks on a live staging link, and at launch the repositories, deployment configuration and database are handed over to you.",
+      "A web app is software your customers or staff open in a browser: an ordering system, a booking portal, a dashboard. It has to load quickly, work on a phone and keep up as you grow.",
+      "Our own restaurant platform is an example. Guests order from a QR menu, the kitchen sees the order instantly and the bill is GST-ready, while each restaurant's data stays separate, so one system serves many businesses.",
     ],
     includes: [
       {
-        title: "Portals for customers and staff",
-        text: "Clean, fast interfaces for the people who use your system every day.",
+        title: "Customer portals",
+        text: "Ordering, booking and account pages your customers can use on their phones.",
       },
       {
-        title: "Dashboards",
-        text: "Live figures and summaries in one clear view.",
+        title: "Staff tools & dashboards",
+        text: "Clear screens for the people who run your business every day.",
       },
       {
-        title: "Landing pages",
-        text: "Fast-loading pages built on the same modern stack.",
+        title: "SaaS products",
+        text: "Platforms many businesses sign up to, with each one's data kept separate.",
       },
       {
-        title: "Search and speed",
-        text: "Technical SEO and performance are engineered in from the start.",
+        title: "Payments",
+        text: "UPI, card and cash, recorded and reconciled in one place.",
       },
     ],
     fit: [
-      "Your current system is slow, or only works properly on a desktop.",
-      "You run a process on spreadsheets and email that needs a real tool.",
-      "You want software you own, not a platform you rent.",
+      "A process runs on spreadsheets, phone calls and email.",
+      "Your current system is slow or only works on a desktop.",
+      "You have an idea for a software product and need it built properly.",
     ],
     faqs: [
       {
         q: "Which technology do you use?",
-        a: "Next.js and modern web standards, delivered with clean Git repositories and Docker configurations.",
+        a: "Mostly Next.js and modern web standards, chosen for speed and simple hosting. The code is handed over in clean Git repositories.",
       },
       {
-        q: "How long does a web application take?",
-        a: "A typical build is delivered in 4 to 6 weeks, in 2-week sprints with a working release at the end of each.",
-      },
-      {
-        q: "Who owns the code?",
-        a: "You do. Repositories, deployment configuration and database access are handed over to your team.",
+        q: "Can you build a complete SaaS product?",
+        a: "Yes. Our restaurant platform is one: a restaurant signs up, loads its menu and starts taking orders, with its data kept apart from every other restaurant.",
       },
     ],
   },
@@ -285,53 +281,49 @@ export const SERVICES = [
     chip: "mobile",
     face: 5,
     code: "06 // MOBILE",
-    name: "Mobile App Development (iOS & Android)",
-    titleLead: "Mobile apps for iOS and Android, from",
+    name: "Mobile Apps",
+    titleLead: "Mobile apps for Android and iPhone, from",
     titleAccent: "one",
     titleTail: "build",
     metaTitle: "Mobile App Development for iOS & Android",
     metaDescription:
-      "Cross-platform mobile apps for field staff and customers, built once for iOS and Android. You own the code, with no per-user fees.",
-    lead: "We build responsive, smooth cross-platform mobile apps for iOS and Android, for field staff or for your customers.",
+      "Apps for Android and iPhone from one codebase, and installable web apps that work on any phone, for field teams, students and customers.",
+    lead: "We build mobile apps for Android and iPhone from a single codebase, and installable web apps that work on any phone without an app store.",
     body: [
-      "Cross-platform means one app is built and maintained for both iPhone and Android, instead of two separate projects. Your team in the field and your customers get the same app, whichever phone they carry.",
-      "A mobile app works best when it is connected to the rest of your operation, so we can build it alongside a custom web system: the same data, in the office and on the road.",
+      "One codebase means one app for both Android and iPhone, instead of two separate projects. Your field team and your customers get the same app, whichever phone they carry.",
+      "Sometimes the app store is not needed at all. IPS ERP installs straight from the browser like an app, so students and staff use it on whatever phone they have.",
     ],
     includes: [
       {
-        title: "Apps for field staff",
-        text: "Give teams outside the office the tools they need on their phone.",
+        title: "Apps for field teams",
+        text: "Attendance, orders and reports from the road, in step with the office.",
       },
       {
-        title: "Customer-facing apps",
-        text: "A smooth, responsive experience for the people who buy from you.",
+        title: "Customer apps",
+        text: "Ordering, booking and account features in your customers' pockets.",
       },
       {
-        title: "One build, two platforms",
-        text: "A single cross-platform app for iOS and Android.",
+        title: "Installable web apps",
+        text: "App-like web apps that install from the browser and run on any phone.",
       },
       {
         title: "Connected to your system",
-        text: "Built to work with your custom web application or ERP.",
+        text: "The app and the ERP or web app behind it share the same data.",
       },
     ],
     fit: [
-      "Staff in the field report by phone calls and paper.",
+      "Your team works in the field and reports by phone calls or on paper.",
       "Customers ask for an app, not just a website.",
       "You do not want to pay for two separate apps.",
     ],
     faqs: [
       {
-        q: "Do you build for both iOS and Android?",
-        a: "Yes. We build cross-platform apps that run on both from a single codebase.",
+        q: "Do we have to publish on the app stores?",
+        a: "Not always. An installable web app, like IPS ERP, works on any phone without the stores. When a store listing matters, we build for both Android and iPhone.",
       },
       {
-        q: "Can you build the web system as well?",
-        a: "Yes. The same team builds web applications and custom ERP software, so the app and the system behind it are designed together.",
-      },
-      {
-        q: "Who owns the app?",
-        a: "You do. The source code is handed over to you.",
+        q: "Do you build for both Android and iPhone?",
+        a: "Yes, from a single codebase, so both apps stay in step.",
       },
     ],
   },
@@ -339,26 +331,27 @@ export const SERVICES = [
 
 export const getService = (slug) => SERVICES.find((service) => service.slug === slug) || null;
 
-// The four steps every project follows (the home page shows the same four)
+// The four steps every project follows. The home page and every service page
+// show this one list.
 export const PROJECT_STEPS = [
   {
     code: "01 // TALK",
-    title: "Start with a conversation",
-    text: "Send a short brief. You talk directly with the engineers and designers who will build your product, and receive a scope breakdown and milestone estimate within 24 hours.",
+    title: "Tell us the problem",
+    text: "Share a short brief or book a call. You speak directly with the people who will build your software.",
   },
   {
-    code: "02 // SCOPE",
-    title: "Clear milestones, honest pricing",
-    text: "Every milestone has a defined scope and a predictable price in ₹ Lakhs, agreed before work begins. Zero hidden costs.",
+    code: "02 // PLAN",
+    title: "A fixed price per milestone",
+    text: "We split the work into milestones. Each one has a clear scope and a fixed price in rupees, agreed before work starts.",
   },
   {
     code: "03 // BUILD",
-    title: "Working releases every 2 weeks",
-    text: "We build in 2-week sprints and deploy testable software to a live staging environment, so your team can try features and give feedback in real time.",
+    title: "Try it every two weeks",
+    text: "A new working version reaches your test link every two weeks, so your team can use it and shape it early.",
   },
   {
-    code: "04 // HAND OVER",
-    title: "Launched, then fully yours",
-    text: "We deploy to production and hand over the Git repositories, Docker configurations and complete database access.",
+    code: "04 // LAUNCH",
+    title: "Go live, then it is yours",
+    text: "We put it live and hand over the source code, the database and every login.",
   },
 ];

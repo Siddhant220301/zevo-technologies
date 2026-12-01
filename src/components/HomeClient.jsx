@@ -10,7 +10,7 @@ import SectorReadout from "@/components/SectorReadout";
 import HeroSection from "@/components/HeroSection";
 import CapabilitiesSection from "@/components/CapabilitiesSection";
 import ErpSection from "@/components/ErpSection";
-import MotionLabSection from "@/components/MotionLabSection";
+import WorkShowcase from "@/components/WorkShowcase";
 import FaqSection from "@/components/FaqSection";
 import ContactSection from "@/components/ContactSection";
 import Footer from "@/components/Footer";
@@ -22,13 +22,13 @@ import { useStageStart } from "@/lib/useStageStart";
 // the text has painted, so it never delays the first render
 const WebGLStage = dynamic(() => import("@/components/WebGLStage"), { ssr: false });
 
-// Interactive shell. The static sections (marquee, about, mission, cases) are
+// Interactive shell. The static sections (marquee, about, mission) are
 // rendered on the server and passed in as props. `canSendFromSite` says
 // whether the enquiry form can send email by itself (see app/page.js).
-export default function HomeClient({ marquee, about, mission, cases, canSendFromSite = false }) {
+export default function HomeClient({ marquee, about, mission, canSendFromSite = false }) {
   const stageRef = useRef(null);
   const stageReady = useStageStart();
-  const [activeSector, setActiveSector] = useState("01 // CUSTOM ERP CORE");
+  const [activeSector, setActiveSector] = useState("01 // CUSTOM ERP");
 
   const handleReadoutChange = useCallback((label) => {
     setActiveSector(label);
@@ -38,9 +38,10 @@ export default function HomeClient({ marquee, about, mission, cases, canSendFrom
     if (stageRef.current && stageRef.current.rollRandom) stageRef.current.rollRandom();
   };
 
-  const handleSelectFace = (faceIdx) => {
+  // Stable, so the sections that turn the die can list it as a dependency
+  const handleSelectFace = useCallback((faceIdx) => {
     if (stageRef.current && stageRef.current.rollToFace) stageRef.current.rollToFace(faceIdx);
-  };
+  }, []);
 
   return (
     <>
@@ -56,9 +57,8 @@ export default function HomeClient({ marquee, about, mission, cases, canSendFrom
         {about}
         {mission}
         <CapabilitiesSection onSelectFace={handleSelectFace} />
-        <ErpSection onSelectFace={handleSelectFace} />
-        <MotionLabSection />
-        {cases}
+        <ErpSection />
+        <WorkShowcase onProject={handleSelectFace} />
         <FaqSection />
         <ContactSection onSelectFace={handleSelectFace} canSendFromSite={canSendFromSite} />
         {/* Closing band: the 3D die comes to rest here before the footer */}

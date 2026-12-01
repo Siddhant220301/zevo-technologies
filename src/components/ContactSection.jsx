@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { submitEnquiry } from "@/app/actions/enquiry";
+import { SocialGlyph } from "@/components/SocialLinks";
 import { SITE } from "@/lib/site";
 import {
   SERVICES,
@@ -135,7 +136,7 @@ export default function ContactSection({ onSelectFace, canSendFromSite = false }
       if (result && result.ok) {
         setValues(EMPTY);
         setPicked([]);
-        setNotice({ kind: "ok", text: "Your inquiry is with us. We reply within 24 hours." });
+        setNotice({ kind: "ok", text: "Your enquiry is with us. We will reply within 24 hours." });
       } else if (result && result.code === "invalid") {
         setErrors(result.errors || {});
         setNotice(null);
@@ -150,22 +151,21 @@ export default function ContactSection({ onSelectFace, canSendFromSite = false }
   };
 
   const sent = notice !== null && notice.kind === "ok";
-  let buttonLabel = "SUBMIT INQUIRY";
+  let buttonLabel = "SEND ENQUIRY";
   if (!canSendFromSite) buttonLabel = quickChat ? "SEND ON WHATSAPP" : "SEND BY EMAIL";
-  else if (pending) buttonLabel = "DISPATCHING BRIEF...";
-  else if (sent) buttonLabel = "✔ INQUIRY TRANSMITTED // TALK SOON";
+  else if (pending) buttonLabel = "SENDING...";
+  else if (sent) buttonLabel = "✔ ENQUIRY SENT";
 
   return (
     <section className="section-wrap content-grid" id="contact">
       <div className="contact-info-col">
-        <span className="section-tag">{"// 08 — GET IN TOUCH"}</span>
+        <span className="section-tag">{"// 07 — GET IN TOUCH"}</span>
         <h2 className="section-title">
-          Let&apos;s discuss your <em>project</em>.
+          Let&apos;s talk about your <em>project</em>.
         </h2>
         <p className="section-subtext">
-          When you get in touch, you talk directly with the engineers and product designers who will
-          architect and build your product. We share an initial scope breakdown and milestone estimate
-          within 24 hours.
+          Send a few lines about the problem. The engineers who would build it reply within 24 hours
+          with a plan and a price.
         </p>
         <div className="contact-meta">
           <div>
@@ -186,8 +186,11 @@ export default function ContactSection({ onSelectFace, canSendFromSite = false }
             className="whatsapp-quick-btn"
             data-cursor="WHATSAPP"
           >
-            <span>💬 QUICK CHAT ON WHATSAPP</span>
-            <span>→</span>
+            <span className="whatsapp-quick-label">
+              <SocialGlyph name="whatsapp" />
+              QUICK CHAT ON WHATSAPP
+            </span>
+            <span aria-hidden="true">→</span>
           </a>
         )}
       </div>
@@ -220,7 +223,7 @@ export default function ContactSection({ onSelectFace, canSendFromSite = false }
           </fieldset>
 
           <div className="form-group">
-            <label htmlFor="fName">02 // YOUR NAME &amp; ORGANIZATION *</label>
+            <label htmlFor="fName">02 // YOUR NAME &amp; COMPANY *</label>
             <input
               ref={nameRef}
               type="text"
@@ -270,14 +273,14 @@ export default function ContactSection({ onSelectFace, canSendFromSite = false }
           </div>
 
           <div className="form-group">
-            <label htmlFor="fScope">04 // PROJECT SCOPE OR BRIEF (OPTIONAL)</label>
+            <label htmlFor="fScope">04 // WHAT SHOULD IT DO? (OPTIONAL)</label>
             <textarea
               id="fScope"
               name="brief"
               rows={3}
               className="form-input"
               maxLength={LIMITS.brief}
-              placeholder="Tell us what you'd like to build or replace (e.g. Custom Operations Tool, Interactive Web Application, WhatsApp Workflow)..."
+              placeholder="For example: track stock across our three branches and send GST invoices from one place."
               value={values.brief}
               onChange={setField("brief")}
             />
@@ -327,8 +330,11 @@ export default function ContactSection({ onSelectFace, canSendFromSite = false }
                     rel="noopener noreferrer"
                     className="whatsapp-quick-btn"
                   >
-                    <span>SEND ON WHATSAPP</span>
-                    <span>→</span>
+                    <span className="whatsapp-quick-label">
+                      <SocialGlyph name="whatsapp" />
+                      SEND ON WHATSAPP
+                    </span>
+                    <span aria-hidden="true">→</span>
                   </a>
                 )}
                 <a href={notice.links.email} className="btn-action-secondary">

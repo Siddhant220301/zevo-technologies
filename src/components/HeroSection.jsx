@@ -43,7 +43,7 @@ export default function HeroSection() {
     <section className="hero-section content-grid" id="hero">
       <div className="hero-status-pill interactive-zone">
         <span className="live-dot" />
-        <span>FULL-SERVICE ENGINEERING &amp; PRODUCT STUDIO // ACCEPTING SELECT NEW PROJECTS</span>
+        <span>CUSTOM SOFTWARE STUDIO // NOW TAKING NEW PROJECTS</span>
       </div>
 
       {/* Phones only: reserved space where the 3D die sits above the headline */}
@@ -51,32 +51,31 @@ export default function HeroSection() {
 
       {/* Each line is its own block so it can rise in on its own with plain CSS */}
       <h1 className="hero-headline">
-        <span className="hl-line">We build custom web apps,</span>{" "}
+        <span className="hl-line">Custom software</span>{" "}
         <span className="hl-line">
-          <span className="serif-em">interactive digital platforms</span>
+          <span className="serif-em">that fits</span>
         </span>{" "}
-        <span className="hl-line">&amp; business tools.</span>
+        <span className="hl-line">the way you work.</span>
       </h1>
 
       <p className="hero-subhead">
-        We are a dedicated engineering &amp; design studio. We help ambitious businesses replace
-        chaotic spreadsheets and slow, expensive software with fast, custom-built tools and modern
-        web experiences they 100% own.
+        We design and build ERP systems, web apps and websites for growing businesses, like the
+        university ERP that IPS Business School uses every day.
       </p>
 
       <div className="hero-lower-deck">
         <div className="hero-manifesto-card interactive-zone tilt-card">
           <p style={{ fontSize: "0.95rem", color: "var(--ink-secondary)", lineHeight: "1.65" }}>
-            Tell us what is slowing your business down. Within 24 hours you get a scope breakdown
-            and a milestone estimate, straight from the engineers who will build it.
+            Tell us what slows your business down. We will show you what to build first, what it
+            costs and when it goes live.
           </p>
           <div className="hero-cta-cluster">
-            <a href="#capabilities" className="btn-action-primary" data-cursor="EXPLORE">
-              <span>EXPLORE CAPABILITIES</span>
-              <span>↘</span>
-            </a>
-            <a href="#contact" className="btn-action-secondary" data-cursor="START">
+            <a href="#contact" className="btn-action-primary" data-cursor="START">
               <span>START A PROJECT</span>
+              <span>→</span>
+            </a>
+            <a href="#cases" className="btn-action-secondary" data-cursor="WORK">
+              <span>SEE OUR WORK</span>
             </a>
           </div>
         </div>
@@ -89,14 +88,14 @@ export default function HeroSection() {
               </span>
               <span>Wks</span>
             </div>
-            <span className="lbl">Agile Sprint Deployments</span>
+            <span className="lbl">To your first working version</span>
           </div>
           <div className="metric-item tilt-card">
             <div className="val">
               <span id="mCount2">4–6</span>
               <span>Wks</span>
             </div>
-            <span className="lbl">Typical Milestone Turnaround</span>
+            <span className="lbl">To go live, for most projects</span>
           </div>
           <div className="metric-item tilt-card">
             <div className="val">
@@ -105,14 +104,14 @@ export default function HeroSection() {
               </span>
               <span>%</span>
             </div>
-            <span className="lbl">Client Code &amp; IP Ownership</span>
+            <span className="lbl">Your code and your data</span>
           </div>
           <div className="metric-item tilt-card">
             <div className="val">
               ₹<span id="mCount4">0</span>
               <span />
             </div>
-            <span className="lbl">Monthly Per-User Seat Fees</span>
+            <span className="lbl">Per-user or monthly fees</span>
           </div>
         </div>
       </div>

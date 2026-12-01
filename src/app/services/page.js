@@ -5,7 +5,7 @@ import { SITE } from "@/lib/site";
 
 const TITLE = "Services";
 const DESCRIPTION =
-  "What Zevo Technologies builds: custom ERP software, web applications, interactive web experiences, WhatsApp automation, motion design and mobile apps.";
+  "Custom ERP software, websites, web apps, mobile apps, WhatsApp automation and product films from Zevo Technologies, each with real examples of our work.";
 
 export const metadata = {
   title: TITLE,
@@ -66,13 +66,13 @@ export default function ServicesPage() {
         {/* Phones only: reserved space where the 3D die sits above the heading */}
         <div className="stage-slot stage-slot--hero" aria-hidden="true" />
 
-        <span className="section-tag">{"// WHAT WE BUILD"}</span>
+        <span className="section-tag">{"// SERVICES"}</span>
         <h1 className="section-title svc-title">
-          Six things we build. <em>One</em> focused studio.
+          Everything we <em>build</em>, in one place.
         </h1>
         <p className="svc-lead">
-          Custom ERP, web apps, automations, motion and mobile, designed, engineered and shipped by
-          one team. You own everything we build.
+          ERP software, websites, web apps, mobile apps, WhatsApp automation and product films. Each
+          page explains what is included and shows the real work behind it.
         </p>
 
         <div className="hero-cta-cluster interactive-zone">
@@ -99,7 +99,7 @@ export default function ServicesPage() {
 
         <div className="svc-cta-band interactive-zone" id="service-cta">
           <h2>Tell us what you need built.</h2>
-          <p>You get a scope breakdown and a milestone estimate within 24 hours.</p>
+          <p>The engineers who would build it reply within 24 hours with a plan and a price.</p>
           <a href="/#contact" className="btn-action-primary" data-cursor="START">
             <span>START A PROJECT</span>
             <span>→</span>

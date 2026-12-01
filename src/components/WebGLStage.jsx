@@ -9,12 +9,12 @@ import { getDeviceProfile } from "@/lib/device";
 import { pickVisitFormation } from "@/lib/formation";
 
 export const faceRotations = [
-  { x: 0, y: -Math.PI / 2, label: "01 // CUSTOM OPERATIONS & ERP" },
-  { x: 0, y: Math.PI / 2, label: "02 // INTERACTIVE WEB APPS" },
-  { x: Math.PI / 2, y: 0, label: "03 // WORKFLOW AUTOMATIONS" },
-  { x: -Math.PI / 2, y: 0, label: "04 // MOTION & BRAND MEDIA" },
-  { x: 0, y: 0, label: "05 // WEB APPLICATIONS" },
-  { x: 0, y: Math.PI, label: "06 // MOBILE APPLICATIONS" },
+  { x: 0, y: -Math.PI / 2, label: "01 // CUSTOM ERP" },
+  { x: 0, y: Math.PI / 2, label: "02 // WEBSITES & 3D" },
+  { x: Math.PI / 2, y: 0, label: "03 // WHATSAPP AUTOMATION" },
+  { x: -Math.PI / 2, y: 0, label: "04 // PRODUCT FILMS" },
+  { x: 0, y: 0, label: "05 // WEB APPS & SAAS" },
+  { x: 0, y: Math.PI, label: "06 // MOBILE APPS" },
 ];
 
 const FRAME_MS = 1000 / 60;
@@ -122,12 +122,12 @@ export default function WebGLStage({ onReadoutChange, stageRef, layout = "home",
        2. DIE FACES (CANVAS TEXTURES)
        ========================================================================= */
     const faceSpecs = [
-      { id: "01", title: "CUSTOM ERP", sub: "OPERATIONS & BILLING", pips: 1, bg1: "#0A1226", bg2: "#142852", accent: "#38BDF8", line: "#2563EB", textColor: "#FFFFFF" },
-      { id: "02", title: "INTERACTIVE", sub: "WEB EXPERIENCES", pips: 2, bg1: "#1D4ED8", bg2: "#2563EB", accent: "#FACC15", line: "#FDE047", textColor: "#FFFFFF" },
-      { id: "03", title: "AUTOMATIONS", sub: "WHATSAPP & REALTIME APIS", pips: 3, bg1: "#4C0519", bg2: "#881337", accent: "#FB7185", line: "#FDA4AF", textColor: "#FFFFFF" },
-      { id: "04", title: "MOTION", sub: "KINETIC BRAND VISUALS", pips: 4, bg1: "#FFFFFF", bg2: "#E2E8F0", accent: "#0284C7", line: "#38BDF8", textColor: "#0F172A" },
-      { id: "05", title: "WEB APPS", sub: "FULL-STACK NEXT.JS CLOUD", pips: 5, bg1: "#DC2626", bg2: "#EF4444", accent: "#FFFFFF", line: "#FEF08A", textColor: "#FFFFFF" },
-      { id: "06", title: "MOBILE APPS", sub: "NATIVE IOS & ANDROID", pips: 6, bg1: "#064E3B", bg2: "#047857", accent: "#A7F3D0", line: "#34D399", textColor: "#FFFFFF" },
+      { id: "01", title: "CUSTOM ERP", sub: "STOCK, BILLING & GST", pips: 1, bg1: "#0A1226", bg2: "#142852", accent: "#38BDF8", line: "#2563EB", textColor: "#FFFFFF" },
+      { id: "02", title: "WEBSITES", sub: "& 3D EXPERIENCES", pips: 2, bg1: "#1D4ED8", bg2: "#2563EB", accent: "#FACC15", line: "#FDE047", textColor: "#FFFFFF" },
+      { id: "03", title: "AUTOMATIONS", sub: "WHATSAPP & WORKFLOWS", pips: 3, bg1: "#4C0519", bg2: "#881337", accent: "#FB7185", line: "#FDA4AF", textColor: "#FFFFFF" },
+      { id: "04", title: "MOTION", sub: "PRODUCT FILMS", pips: 4, bg1: "#FFFFFF", bg2: "#E2E8F0", accent: "#0284C7", line: "#38BDF8", textColor: "#0F172A" },
+      { id: "05", title: "WEB APPS", sub: "PORTALS & SAAS", pips: 5, bg1: "#DC2626", bg2: "#EF4444", accent: "#FFFFFF", line: "#FEF08A", textColor: "#FFFFFF" },
+      { id: "06", title: "MOBILE APPS", sub: "ANDROID & IPHONE", pips: 6, bg1: "#064E3B", bg2: "#047857", accent: "#A7F3D0", line: "#34D399", textColor: "#FFFFFF" },
     ];
 
     // next/font renames the families, so read the real stacks from the CSS tokens
@@ -569,6 +569,20 @@ export default function WebGLStage({ onReadoutChange, stageRef, layout = "home",
         const s = c.y - where * H;
         add(s, (c.x - W / 2) / (W / 2), -((c.y - s - H / 2) / (H / 2)), z, scale, opacity, ride);
       };
+      // "Our work" holds still while its projects glide past (WorkShowcase):
+      // one stop per project, at the scroll position where that project is in
+      // front, so the die moves on with every project. `place(s, k)` adds the
+      // stop for project k. Nothing is added when the section is not pinned.
+      const workStops = (place) => {
+        const scroller = document.querySelector("#cases .work-scroller");
+        const sticky = scroller ? scroller.querySelector(".work-sticky") : null;
+        if (!sticky || getComputedStyle(sticky).position !== "sticky") return;
+        const range = scroller.offsetHeight - sticky.offsetHeight;
+        if (range < 60) return;
+        const last = Math.max(1, scroller.querySelectorAll(".work-panel").length - 1);
+        const top = scroller.getBoundingClientRect().top + window.scrollY;
+        for (let k = 0; k <= last; k++) place(top + (range * k) / last, k);
+      };
 
       if (layout === "article") {
         // Inner pages: the text keeps the left columns and the die keeps the
@@ -599,12 +613,32 @@ export default function WebGLStage({ onReadoutChange, stageRef, layout = "home",
         add(at("mission", 0.2), -0.52, -0.02, 0.6, 1.0, 1, 0.1);
         add(at("capabilities", 0.2), -0.56, 0.02, 0.4, 1.04, 1, 0.1);
         add(at("erp", 0.2), 0.48, 0.02, -0.2, 0.98, 1, 0.1);
-        pin("#motion .stage-slot", 0.6, -0.3, 0.82, 1, 0.4, () =>
-          add(at("motion", 0.15), -0.56, -0.4, -0.3, 0.82, 1, 0.3)
+        // Our work: the die swings to the left, beside the heading ...
+        pin("#cases > .stage-slot", 0.5, -0.3, 0.82, 1, 0.4, () =>
+          add(at("cases", 0.15), -0.56, -0.1, -0.3, 0.82, 1, 0.3)
         );
-        pin("#cases .stage-slot", 0.36, -0.5, 0.78, 1, 0.4, () =>
-          add(at("cases", 0.1), 0.52, 0.4, -0.5, 0.78, 1, 0.3)
-        );
+        // ... then, while the projects glide past on the left, it rests on the
+        // right above the list of projects and steps a little with each one
+        const workStage = document.querySelector("#cases .work-stage");
+        if (workStage && workStage.offsetWidth > 8) {
+          workStops((s, k) => {
+            // Where the reserved space sits on screen while the section holds still
+            const box = workStage.offsetParent ? workStage.offsetParent.getBoundingClientRect() : { left: 0 };
+            const cx = box.left + workStage.offsetLeft + workStage.offsetWidth / 2;
+            const cy = workStage.offsetTop + workStage.offsetHeight / 2;
+            const fit = clamp(workStage.offsetHeight / 540, 0.64, 0.86);
+            const odd = k % 2 === 1;
+            add(
+              s,
+              (cx - W / 2) / (W / 2) + (odd ? -0.05 : 0.02),
+              -((cy - H / 2) / (H / 2)) + (odd ? -0.06 : 0.03),
+              odd ? 0.35 : 0,
+              fit * (odd ? 0.95 : 1),
+              1,
+              0.03
+            );
+          });
+        }
         // Questions: on the right rail, beside the list
         add(at("faq", 0.2), 0.5, 0.0, 0.1, 0.94, 1, 0.1);
         // Contact: crosses to the open side and rises from the lower corner,
@@ -617,13 +651,24 @@ export default function WebGLStage({ onReadoutChange, stageRef, layout = "home",
         // sections — then moves to the edge and fades to a soft glow behind
         // the glass cards while that section is read. Sides alternate.
         pin(".stage-slot--hero", 0.24, 0, 0.78, 1, 0.9, () => add(0, 0.5, 0.55, 0, 0.78, 1, 0.9));
-        ["about", "mission", "capabilities", "erp", "motion", "cases", "faq", "contact"].forEach(
-          (id, n) => {
-            const side = n % 2 ? -1 : 1;
-            add(at(id, 0.36), side * 0.4, 0.42, 0.3, 0.86, 0.9, 0.3);
-            add(at(id, -0.3), side * 0.96, -0.12, -0.7, 0.8, 0.36, 0.15);
-          }
-        );
+        // Each section on its own side (1 right, -1 left). The sides are the
+        // ones they had before the Motion Lab was folded into "Our work", so
+        // the questions and the contact section keep exactly their old path.
+        [
+          ["about", 1],
+          ["mission", -1],
+          ["capabilities", 1],
+          ["erp", -1],
+          ["cases", 1],
+          ["faq", 1],
+          ["contact", -1],
+        ].forEach(([id, side]) => {
+          add(at(id, 0.36), side * 0.4, 0.42, 0.3, 0.86, 0.9, 0.3);
+          add(at(id, -0.3), side * 0.96, -0.12, -0.7, 0.8, 0.36, 0.15);
+        });
+        // Our work: while the projects glide past, the die glows at the right
+        // edge and moves up or down a little with each project
+        workStops((s, k) => add(s, 0.95, k % 2 ? 0.22 : -0.16, -0.7, 0.8, 0.4, 0.04));
         pin("#closing-stage", 0.5, 0.2, 0.8, 1, 0.8, () => add(maxScroll, 0, -0.2, 0.2, 0.8, 0.9, 0.3));
       }
 
@@ -633,7 +678,7 @@ export default function WebGLStage({ onReadoutChange, stageRef, layout = "home",
       }
       path = keys;
 
-      sections = ["hero", "about", "mission", "capabilities", "erp", "motion", "cases", "faq", "contact"]
+      sections = ["hero", "about", "mission", "capabilities", "erp", "cases", "faq", "contact"]
         .map((id) => ({ id, top: topOf(id) }))
         .filter((entry) => entry.top !== null);
     }
@@ -1120,9 +1165,9 @@ export default function WebGLStage({ onReadoutChange, stageRef, layout = "home",
     }
     updateChapterTheme(false);
 
-    // Only the home page has the dark chapter (Motion Lab up to the questions)
-    const chapterTrigger = !document.getElementById("motion") ? null : ScrollTrigger.create({
-      trigger: "#motion",
+    // Only the home page has the dark chapter (Our work, up to the questions)
+    const chapterTrigger = !document.getElementById("cases") ? null : ScrollTrigger.create({
+      trigger: "#cases",
       endTrigger: "#faq",
       start: "top 50%",
       end: "top 50%",

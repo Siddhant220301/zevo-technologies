@@ -25,6 +25,9 @@ export default function SmoothScroll() {
     lenis.on("scroll", ScrollTrigger.update);
     const tick = (time) => lenis.raf(time * 1000);
     gsap.ticker.add(tick);
+    // Sections that move the page themselves (the project list in "Our work")
+    // go through Lenis, so their scroll glides like the wheel does
+    window.__zevoLenis = lenis;
 
     // The page must not scroll behind an open menu
     const root = document.documentElement;
@@ -37,6 +40,7 @@ export default function SmoothScroll() {
     return () => {
       observer.disconnect();
       gsap.ticker.remove(tick);
+      if (window.__zevoLenis === lenis) delete window.__zevoLenis;
       lenis.destroy();
     };
   }, []);

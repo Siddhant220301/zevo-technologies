@@ -16,8 +16,8 @@ const playFilm = (video, film) => {
   if (attempt && attempt.catch) attempt.catch(() => {});
 };
 
-// One film in the Motion Lab viewer.
-//  - Nothing but the still image is downloaded until the viewer is on screen.
+// One product film in "Our work" (components/WorkShowcase.jsx).
+//  - Nothing but the still image is downloaded until the film is on screen.
 //  - It plays muted while at least half of it is visible and pauses otherwise.
 //  - With lighter motion, or a data-saving connection, it waits for a tap.
 //  - A tap toggles play and pause; the corner button opens it full screen with sound.

@@ -6,7 +6,7 @@ export default function FaqSection() {
   return (
     <section className="section-wrap content-grid" id="faq">
       <div className="section-header-left">
-        <span className="section-tag">{"// 07 — QUESTIONS"}</span>
+        <span className="section-tag">{"// 06 — QUESTIONS"}</span>
         <h2 className="section-title">
           Questions, <em>answered</em>.
         </h2>

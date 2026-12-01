@@ -2,7 +2,9 @@
 
 import { useEffect, useRef } from "react";
 
-const CTA_SELECTOR = ".btn-action-primary, .btn-action-secondary, .whatsapp-quick-btn";
+// What the read-out must never cover: the call-to-action buttons and the list
+// of projects in "Our work"
+const CTA_SELECTOR = ".btn-action-primary, .btn-action-secondary, .whatsapp-quick-btn, .work-index";
 
 const overlaps = (a, b) =>
   a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
@@ -48,7 +50,7 @@ export default function SectorReadout({ activeSector }) {
 
   return (
     <div className="dice-telemetry-badge" id="diceReadout" ref={badgeRef}>
-      ACTIVE SECTOR: <strong>[{activeSector || "01 // CUSTOM ERP CORE"}]</strong> — DRAG CUBE OR SCROLL
+      ON THE DIE: <strong>[{activeSector || "01 // CUSTOM ERP"}]</strong> — DRAG IT TO SPIN
     </div>
   );
 }

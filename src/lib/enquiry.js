@@ -4,9 +4,9 @@ import { SITE } from "@/lib/site";
 // face of the 3D die (the same order as the capability list).
 export const SERVICES = [
   { id: "erp", label: "Custom ERP", face: 0 },
-  { id: "interactive", label: "Interactive Web", face: 1 },
+  { id: "interactive", label: "Website", face: 1 },
   { id: "automation", label: "WhatsApp Automation", face: 2 },
-  { id: "motion", label: "Motion Design", face: 3 },
+  { id: "motion", label: "Product Film", face: 3 },
   { id: "webapp", label: "Web App", face: 4 },
   { id: "mobile", label: "Mobile App", face: 5 },
 ];

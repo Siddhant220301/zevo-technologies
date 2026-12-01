@@ -1,11 +1,13 @@
+// What we build, by the kind of business it is for. Each line names real work
+// (lib/work.js) or a service, in the words people search with.
 const ITEMS = [
-  "CUSTOM OPERATIONS TOOLS",
-  "INTERACTIVE DIGITAL EXPERIENCES",
-  "FAST NEXT.JS WEB APPLICATIONS",
-  "WHATSAPP & WORKFLOW AUTOMATIONS",
-  "GST INVOICING & E-WAY BILLS",
-  "100% CLIENT SOURCE CODE OWNERSHIP",
-  "ZERO RECURRING SEAT FEES",
+  "COLLEGE & UNIVERSITY ERP",
+  "CATERING MANAGEMENT SOFTWARE",
+  "RESTAURANT QR ORDERING & BILLING",
+  "HOSPITAL & CLINIC WEBSITES",
+  "INVENTORY & GST BILLING",
+  "WHATSAPP AUTOMATION",
+  "PRODUCT FILMS",
 ];
 
 // Seamless ticker: the full list is rendered twice, so the -50% shift in the

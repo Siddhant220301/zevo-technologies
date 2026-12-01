@@ -4,12 +4,16 @@ import { notFound } from "next/navigation";
 import PageShell from "@/components/PageShell";
 import FaqList from "@/components/FaqList";
 import JsonLd from "@/components/JsonLd";
+import RailDots from "@/components/RailDots";
+import WorkCard from "@/components/WorkCard";
 import { SERVICES, PROJECT_STEPS, getService } from "@/lib/services";
 import { SITE } from "@/lib/site";
+import { workFor } from "@/lib/work";
 
 // The page for one service, and the search-engine details that go with it.
 // Each service has a small route file in app/services/<slug>/page.js that
-// names its slug; everything else comes from lib/services.js.
+// names its slug; everything else comes from lib/services.js, and the real
+// projects that use the service come from lib/work.js.
 
 // A service uses its own share image when one exists, the general one otherwise
 function shareImage(service) {
@@ -46,7 +50,7 @@ export function serviceMetadata(slug) {
   };
 }
 
-function structuredData(service) {
+function structuredData(service, proof) {
   const url = `${SITE.url}/services/${service.slug}`;
   return {
     "@context": "https://schema.org",
@@ -60,6 +64,10 @@ function structuredData(service) {
         url,
         provider: { "@id": `${SITE.url}/#organization` },
         areaServed: { "@type": "Country", name: "India" },
+        // The real projects behind the service, each with its own page
+        ...(proof.length
+          ? { subjectOf: proof.map((project) => ({ "@type": "CreativeWork", name: project.cardTitle, url: `${SITE.url}/work/${project.slug}` })) }
+          : {}),
       },
       {
         "@type": "BreadcrumbList",
@@ -86,12 +94,13 @@ export default function ServicePage({ slug }) {
   if (!service) notFound();
 
   const others = SERVICES.filter((other) => other.slug !== service.slug);
+  const proof = workFor(service.slug);
   // Opens the enquiry form with this service already picked
   const startHref = `/?need=${service.chip}#contact`;
 
   return (
     <PageShell face={service.face} actionHref={startHref} untilId="service-cta">
-      <JsonLd data={structuredData(service)} />
+      <JsonLd data={structuredData(service, proof)} />
 
       <section className="svc-hero content-grid" id="hero">
         <nav className="svc-crumbs interactive-zone" aria-label="Breadcrumb">
@@ -155,6 +164,36 @@ export default function ServicePage({ slug }) {
         </div>
       </section>
 
+      {(proof.length > 0 || service.proofLink) && (
+        <section className="section-wrap svc-section content-grid">
+          <div className="section-header-left">
+            <span className="section-tag">{"// BUILT BY US"}</span>
+            <h2 className="section-title">
+              See it in <em>our work</em>.
+            </h2>
+          </div>
+          {proof.length > 0 && (
+            <div className="cases-row-deck svc-work-deck interactive-zone" id="proof-rail">
+              {proof.map((project, i) => (
+                <WorkCard
+                  key={project.slug}
+                  project={project}
+                  index={i}
+                  sizes="(max-width: 768px) 86vw, (max-width: 1024px) 50vw, 420px"
+                />
+              ))}
+            </div>
+          )}
+          {proof.length > 1 && <RailDots selector="#proof-rail" labels={proof.map((project) => project.name)} />}
+          {service.proofLink && (
+            <a href={service.proofLink.href} className="btn-action-primary svc-proof-link interactive-zone" data-cursor="WATCH">
+              <span>{service.proofLink.label}</span>
+              <span>→</span>
+            </a>
+          )}
+        </section>
+      )}
+
       <section className="section-wrap svc-section content-grid">
         <div className="section-header-left">
           <span className="section-tag">{"// HOW A PROJECT RUNS"}</span>
@@ -204,7 +243,7 @@ export default function ServicePage({ slug }) {
 
         <div className="svc-cta-band interactive-zone" id="service-cta">
           <h2>Tell us what you need built.</h2>
-          <p>You get a scope breakdown and a milestone estimate within 24 hours.</p>
+          <p>The engineers who would build it reply within 24 hours with a plan and a price.</p>
           <a href={startHref} className="btn-action-primary" data-cursor="START">
             <span>START A PROJECT</span>
             <span>→</span>

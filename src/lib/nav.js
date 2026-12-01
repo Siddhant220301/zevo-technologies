@@ -1,10 +1,11 @@
-// The sections of the home page, as the header and the phone menu list them
+// The sections of the home page, as the header and the phone menu list them.
+// The ids are the section ids, which the 3D die also follows, so only the
+// labels change here.
 export const NAV_LINKS = [
-  { id: "about", label: "About Us", cursor: "ABOUT" },
-  { id: "mission", label: "Vision & Mission", cursor: "MISSION" },
-  { id: "capabilities", label: "Capabilities", cursor: "CAPS" },
-  { id: "erp", label: "Custom ERP", cursor: "ERP" },
-  { id: "motion", label: "Motion Lab", cursor: "MOTION" },
-  { id: "cases", label: "Case Studies", cursor: "CASES" },
+  { id: "about", label: "About", cursor: "ABOUT" },
+  { id: "mission", label: "How We Work", cursor: "PROCESS" },
+  { id: "capabilities", label: "Services", cursor: "SERVICES" },
+  { id: "erp", label: "ERP", cursor: "ERP" },
+  { id: "cases", label: "Our Work", cursor: "WORK" },
   { id: "faq", label: "FAQ", cursor: "FAQ" },
 ];

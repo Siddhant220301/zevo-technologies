@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import ZevoLogoReveal from "@/components/ZevoLogoReveal";
+import SocialLinks from "@/components/SocialLinks";
 import { setMotionMode, useMotionChoice } from "@/lib/motion";
 
 export default function Footer() {
@@ -29,8 +30,9 @@ export default function Footer() {
       <div className="footer-inner">
         <ZevoLogoReveal className="footer-logo" />
         <div className="footer-meta">
-          <div>© 2026 ZEVO TECHNOLOGIES. INDEPENDENT DIGITAL STUDIO. 100% CLIENT IP OWNED.</div>
-          <div id="utcClock">STUDIO TIME // {timeStr} IST (BENGALURU &amp; MUMBAI)</div>
+          <SocialLinks />
+          <div>© 2026 ZEVO TECHNOLOGIES · CUSTOM SOFTWARE STUDIO</div>
+          <div id="utcClock">STUDIO TIME // {timeStr} IST · BENGALURU &amp; MUMBAI</div>
           {/* Full motion is the default; anyone who prefers less can switch it here */}
           {motion && (
             <button
