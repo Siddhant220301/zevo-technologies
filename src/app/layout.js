@@ -1,11 +1,9 @@
 import { Plus_Jakarta_Sans, Instrument_Serif, Space_Mono } from "next/font/google";
+import { cacheLife } from "next/cache";
 import "./globals.css";
 import JsonLd from "@/components/JsonLd";
-import { SERVICES } from "@/lib/services";
-import { SITE, PROFILE_LINKS } from "@/lib/site";
-
-const TITLE = `${SITE.title} | ${SITE.name}`;
-const SHARE_IMAGE = { url: "/og/home.jpg", width: 1200, height: 630, alt: `${SITE.name}: ${SITE.title}` };
+import { getPublishedPagesByType, getSiteSettings, getThemeConfig } from "@/lib/cms/queries";
+import { buildThemeCss } from "@/lib/cms/themeCss";
 
 // Self-hosted through next/font: no render-blocking request to Google
 const jakarta = Plus_Jakarta_Sans({
@@ -14,7 +12,6 @@ const jakarta = Plus_Jakarta_Sans({
   variable: "--font-jakarta",
 });
 
-// Only the italic is used (the accent words), so only the italic is loaded
 const instrument = Instrument_Serif({
   subsets: ["latin"],
   weight: "400",
@@ -30,87 +27,135 @@ const spaceMono = Space_Mono({
   variable: "--font-space-mono",
 });
 
-// Defaults for every page. A page that sets its own title gets
-// "<its title> | Zevo Technologies"; pages set their own canonical address.
-export const metadata = {
-  metadataBase: new URL(SITE.url),
-  title: { default: TITLE, template: `%s | ${SITE.name}` },
-  description: SITE.description,
-  applicationName: SITE.name,
-  openGraph: {
-    type: "website",
-    url: "/",
-    siteName: SITE.name,
-    title: TITLE,
-    description: SITE.description,
-    locale: "en_IN",
-    images: [SHARE_IMAGE],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: TITLE,
-    description: SITE.description,
-    images: [SHARE_IMAGE.url],
-  },
-  ...(SITE.googleVerification ? { verification: { google: SITE.googleVerification } } : {}),
-  other: {
-    "darkreader-lock": "true",
-  },
-};
+const DEFAULT_SITE_URL = "https://www.zevotechnologies.com";
 
-export const viewport = {
-  width: "device-width",
-  initialScale: 1,
-  viewportFit: "cover",
-  colorScheme: "light",
-  themeColor: "#F4F2ED",
-};
+// The site address from Admin → Navigation & Settings, or the default when it
+// is empty or not a valid web address
+function safeBaseUrl(value) {
+  try {
+    const url = new URL(String(value || DEFAULT_SITE_URL));
+    return url.protocol === "https:" || url.protocol === "http:" ? url.origin : DEFAULT_SITE_URL;
+  } catch {
+    return DEFAULT_SITE_URL;
+  }
+}
 
-// Who the business is, for search engines. The service pages point back to
-// this record as their provider.
-const organization = {
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "ProfessionalService",
-      "@id": `${SITE.url}/#organization`,
-      name: SITE.name,
-      url: SITE.url,
-      logo: `${SITE.url}/logo.png`,
-      image: `${SITE.url}${SHARE_IMAGE.url}`,
-      description: SITE.description,
-      email: SITE.email,
-      areaServed: { "@type": "Country", name: "India" },
-      address: SITE.locations.map((place) => ({
-        "@type": "PostalAddress",
-        addressLocality: place.city,
-        addressRegion: place.region,
-        addressCountry: "IN",
-      })),
-      knowsAbout: SERVICES.map((service) => service.name),
-      ...(SITE.whatsapp ? { telephone: `+${SITE.whatsapp}` } : {}),
-      // Social and other profiles, once their addresses are filled in (lib/site.js)
-      ...(PROFILE_LINKS.length ? { sameAs: PROFILE_LINKS } : {}),
+export async function generateMetadata() {
+  "use cache";
+  cacheLife("days");
+  const site = await getSiteSettings();
+  const title = site.default_meta_title;
+  const shareImage = { url: "/og/home.jpg", width: 1200, height: 630, alt: title };
+
+  return {
+    // A string, not a URL object: cached results must be plain data
+    metadataBase: safeBaseUrl(site.site_url),
+    title: {
+      default: title,
+      template: site.meta_title_template || `%s | ${site.brand_name}`,
     },
-    {
-      "@type": "WebSite",
-      "@id": `${SITE.url}/#website`,
-      url: SITE.url,
-      name: SITE.name,
-      inLanguage: "en-IN",
-      publisher: { "@id": `${SITE.url}/#organization` },
+    description: site.default_meta_description,
+    applicationName: site.brand_name,
+    openGraph: {
+      type: "website",
+      url: "/",
+      siteName: site.brand_name,
+      title,
+      description: site.default_meta_description,
+      locale: "en_IN",
+      images: [shareImage],
     },
-  ],
-};
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description: site.default_meta_description,
+      images: [shareImage.url],
+    },
+    ...(site.google_verification ? { verification: { google: site.google_verification } } : {}),
+    other: {
+      "darkreader-lock": "true",
+    },
+  };
+}
 
-export default function RootLayout({ children }) {
+export async function generateViewport() {
+  "use cache";
+  cacheLife("days");
+  const theme = await getThemeConfig();
+  const isDark = theme.active_mode === "dark";
+  const activeTokens = isDark ? theme.dark_tokens : theme.light_tokens;
+
+  return {
+    width: "device-width",
+    initialScale: 1,
+    viewportFit: "cover",
+    colorScheme: isDark ? "dark" : "light",
+    themeColor: activeTokens?.bgPrimary || (isDark ? "#06070B" : "#F4F2ED"),
+  };
+}
+
+export default async function RootLayout({ children }) {
+  const [site, theme, servicePages] = await Promise.all([
+    getSiteSettings(),
+    getThemeConfig(),
+    getPublishedPagesByType("service_detail"),
+  ]);
+
+  const baseUrl = safeBaseUrl(site.site_url);
+  const profileLinks = [
+    ...Object.values(site.social_links || {}),
+    ...(site.other_profiles || []),
+  ].filter(Boolean);
+
+  const organization = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "ProfessionalService",
+        "@id": `${baseUrl}/#organization`,
+        name: site.brand_name,
+        url: baseUrl,
+        logo: `${baseUrl}/logo.png`,
+        image: `${baseUrl}/og/home.jpg`,
+        description: site.default_meta_description,
+        email: site.email,
+        areaServed: { "@type": "Country", name: "India" },
+        address: (site.locations || []).map((place) => ({
+          "@type": "PostalAddress",
+          addressLocality: place.city,
+          addressRegion: place.region,
+          addressCountry: "IN",
+        })),
+        knowsAbout: servicePages.map((p) => p.entity_meta?.name || p.title),
+        ...(site.whatsapp ? { telephone: `+${site.whatsapp}` } : {}),
+        ...(profileLinks.length ? { sameAs: profileLinks } : {}),
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${baseUrl}/#website`,
+        url: baseUrl,
+        name: site.brand_name,
+        inLanguage: "en-IN",
+        publisher: { "@id": `${baseUrl}/#organization` },
+      },
+    ],
+  };
+
+  const themeCss = buildThemeCss(theme);
+  const startDark = theme.active_mode === "dark";
+
   return (
     <html
       lang="en-IN"
-      className={`${jakarta.variable} ${instrument.variable} ${spaceMono.variable}`}
+      data-scroll-behavior="smooth"
+      data-theme-mode={theme.active_mode}
+      className={`${jakarta.variable} ${instrument.variable} ${spaceMono.variable}${startDark ? " dark-chapter" : ""}`}
       suppressHydrationWarning
     >
-      <body suppressHydrationWarning>
+      <head>
+        <style id="zevo-theme-tokens" dangerouslySetInnerHTML={{ __html: themeCss }} />
+      </head>
+      <body className={startDark ? "dark-chapter" : undefined} suppressHydrationWarning>
         {/* Runs before first paint: decides the motion mode (URL override, then
             the visitor's stored choice, then full motion) and writes it to <html>
             so CSS and scripts agree. See src/lib/motion.js. */}

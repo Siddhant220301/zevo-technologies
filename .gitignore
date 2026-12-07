@@ -30,8 +30,14 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files: real settings and secrets stay on your computer; only the
+# template with placeholder values is shared
 .env*
+!.env.example
+
+# local-mode content and uploads (your computer only)
+/.cms-data/
+/public/uploads/
 
 # vercel
 .vercel

@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { submitEnquiry } from "@/app/actions/enquiry";
 import { SocialGlyph } from "@/components/SocialLinks";
-import { SITE } from "@/lib/site";
+import { useDieStage } from "@/components/cms/DieStageContext";
+import { DEFAULT_SITE_SETTINGS } from "@/lib/cms/defaults";
+import { sectionLayoutProps } from "@/lib/cms/sectionLayout";
+import { getClientJourney } from "@/lib/cms/visitorJourney";
 import {
-  SERVICES,
   LIMITS,
   checkEnquiry,
   composeEnquiry,
@@ -16,14 +18,10 @@ import {
 
 const EMPTY = { name: "", contact: "", brief: "" };
 
-// A service page links to the form with ?need=<chip>, so that chip arrives
-// picked. The address is read once the page runs in the browser.
-const subscribeToNothing = () => () => {};
+const subscribeToNothing = () => () => { };
 const readNeed = () => new URLSearchParams(window.location.search).get("need");
 const noNeed = () => null;
 
-// Follows a link the way a click on it would: a new tab for WhatsApp, the
-// visitor's own email app for a mailto address
 function followLink(href, newTab) {
   const link = document.createElement("a");
   link.href = href;
@@ -37,19 +35,52 @@ function followLink(href, newTab) {
   link.remove();
 }
 
-// The enquiry form. `canSendFromSite` is true once a mail service is connected
-// to the deployment: the form then sends the enquiry itself. Until then, and
-// whenever sending fails, it hands the finished brief to WhatsApp or to the
-// visitor's email app. It never says an enquiry was sent when it was not.
-export default function ContactSection({ onSelectFace, canSendFromSite = false }) {
+export default function ContactSection({
+  sectionKey = "contact",
+  content = {},
+  layoutOptions = {},
+  siteSettings = DEFAULT_SITE_SETTINGS,
+  onSelectFace,
+  canSendFromSite = false,
+}) {
+  const { rollToFace } = useDieStage();
+  const handleFace = onSelectFace || rollToFace;
+
+  const brandName = siteSettings?.brand_name || DEFAULT_SITE_SETTINGS.brand_name;
+  const siteEmail = siteSettings?.email || DEFAULT_SITE_SETTINGS.email;
+  const siteWhatsapp = siteSettings?.whatsapp || "";
+  const requirePreCapture = siteSettings?.lead_capture?.requireWhatsAppPreCapture !== false;
+  const locations = Array.isArray(siteSettings?.locations) ? siteSettings.locations : DEFAULT_SITE_SETTINGS.locations;
+  const chipServices =
+    siteSettings?.enquiry_config?.services?.length > 0
+      ? siteSettings.enquiry_config.services
+      : DEFAULT_SITE_SETTINGS.enquiry_config.services;
+
+  const [waPromptOpen, setWaPromptOpen] = useState(false);
+  const [waName, setWaName] = useState("");
+  const [waPhone, setWaPhone] = useState("");
+  const [waErr, setWaErr] = useState("");
+
+  const formText = {
+    servicesLegend: "01 // WHAT DO YOU NEED?",
+    nameLabel: "02 // YOUR NAME & COMPANY *",
+    namePlaceholder: "Rohan Sharma — Founder / Operations",
+    contactLabel: "03 // WORK EMAIL OR PHONE *",
+    contactPlaceholder: "rohan@company.com or +91 98200 ...",
+    briefLabel: "04 // WHAT SHOULD IT DO? (OPTIONAL)",
+    briefPlaceholder: "For example: track stock across our three branches and send GST invoices from one place.",
+    submitLabel: "SEND ENQUIRY",
+    whatsappSubmitLabel: "SEND ON WHATSAPP",
+    emailSubmitLabel: "SEND BY EMAIL",
+    successMessage: "Your enquiry is with us. We will reply within 24 hours.",
+    ...(content.form || {}),
+  };
+
   const [values, setValues] = useState(EMPTY);
   const need = useSyncExternalStore(subscribeToNothing, readNeed, noNeed);
-  // null until the visitor touches a chip; until then the address decides
   const [picked, setPicked] = useState(null);
-  const services = picked || (SERVICES.some((service) => service.id === need) ? [need] : []);
+  const services = picked || (chipServices.some((service) => service.id === need) ? [need] : []);
   const [errors, setErrors] = useState({});
-  // null, or { kind: "ok" | "error" | "info", text, links } where `links` are
-  // the direct-send buttons for a finished brief
   const [notice, setNotice] = useState(null);
   const [pending, startTransition] = useTransition();
   const nameRef = useRef(null);
@@ -61,7 +92,7 @@ export default function ContactSection({ onSelectFace, canSendFromSite = false }
     openedAtRef.current = Date.now();
   }, []);
 
-  const quickChat = whatsappLink(`Hi ${SITE.name}, we want to discuss a project.`);
+  const quickChat = whatsappLink(`Hi ${brandName}, we want to discuss a project.`, siteWhatsapp);
 
   const setField = (key) => (e) => {
     const value = e.target.value;
@@ -80,21 +111,24 @@ export default function ContactSection({ onSelectFace, canSendFromSite = false }
     const turningOn = !services.includes(service.id);
     setPicked(turningOn ? [...services, service.id] : services.filter((id) => id !== service.id));
     if (notice) setNotice(null);
-    // The die turns to the face of whatever was just picked
-    if (turningOn && onSelectFace) onSelectFace(service.face);
+    if (turningOn && handleFace) handleFace(service.face);
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (pending) return;
 
+    const pagePath = typeof window !== "undefined" ? window.location.pathname : "/";
     const input = {
       ...values,
       services,
+      source: "contact_form",
+      pagePath,
+      journey: getClientJourney(),
       website: trapRef.current ? trapRef.current.value : "",
       startedAt: openedAtRef.current,
     };
-    const checked = checkEnquiry(input);
+    const checked = checkEnquiry(input, chipServices);
     if (Object.keys(checked.errors).length > 0) {
       setErrors(checked.errors);
       setNotice(null);
@@ -104,22 +138,20 @@ export default function ContactSection({ onSelectFace, canSendFromSite = false }
     }
     setErrors({});
 
-    const brief = composeEnquiry(checked.values);
+    const brief = composeEnquiry(checked.values, { brandName, allowedServices: chipServices });
     const links = {
-      whatsapp: whatsappLink(brief),
-      email: mailtoLink(enquirySubject(checked.values), brief),
+      whatsapp: whatsappLink(brief, siteWhatsapp),
+      email: mailtoLink(enquirySubject(checked.values), brief, siteEmail),
     };
 
     if (!canSendFromSite) {
-      // No mail service is connected: the finished brief goes to WhatsApp, or
-      // to the visitor's own email app
       if (links.whatsapp) followLink(links.whatsapp, true);
       else followLink(links.email, false);
       setNotice({
         kind: "info",
         text: links.whatsapp
           ? "WhatsApp is opening with your brief. Press send there and we will reply within 24 hours."
-          : `Your email app is opening with your brief. Press send there and we will reply within 24 hours. Nothing opened? Write to ${SITE.email}.`,
+          : `Your email app is opening with your brief. Press send there and we will reply within 24 hours. Nothing opened? Write to ${siteEmail}.`,
         links,
       });
       return;
@@ -130,77 +162,182 @@ export default function ContactSection({ onSelectFace, canSendFromSite = false }
       try {
         result = await submitEnquiry(input);
       } catch {
-        // Offline, or this page is older than the live site: treated as not sent
         result = null;
       }
       if (result && result.ok) {
         setValues(EMPTY);
         setPicked([]);
-        setNotice({ kind: "ok", text: "Your enquiry is with us. We will reply within 24 hours." });
+        setNotice({
+          kind: "ok",
+          text: formText.successMessage,
+          links: result.whatsappUrl ? { whatsapp: result.whatsappUrl } : undefined,
+        });
       } else if (result && result.code === "invalid") {
         setErrors(result.errors || {});
         setNotice(null);
       } else {
         setNotice({
           kind: "error",
-          text: "We could not send this from the site just now. Your brief is ready: send it to us directly.",
+          text: "We could not save this right now. Your brief is ready: send it to us directly.",
           links,
         });
       }
     });
   };
 
+  // Notes the lead (so it shows in Admin → Enquiries) and opens WhatsApp with
+  // the brief in the same tap. The note is sent without waiting for its
+  // answer: a tab opened after waiting for the server is blocked on iPhones.
+  const openWhatsAppWithLead = (checkedValues) => {
+    const pagePath = typeof window !== "undefined" ? window.location.pathname : "/";
+    submitEnquiry({
+      ...checkedValues,
+      source: "whatsapp_pre",
+      pagePath,
+      journey: getClientJourney(),
+      website: trapRef.current ? trapRef.current.value : "",
+      startedAt: openedAtRef.current,
+    }).catch(() => {});
+    const brief = composeEnquiry(checkedValues, { brandName, allowedServices: chipServices });
+    followLink(whatsappLink(brief, siteWhatsapp) || quickChat, true);
+    setWaPromptOpen(false);
+    setWaName("");
+    setWaPhone("");
+  };
+
+  const handleQuickWhatsApp = (e) => {
+    if (!requirePreCapture || !quickChat) return;
+    e.preventDefault();
+    setWaErr("");
+    const candidate = {
+      name: values.name || waName,
+      contact: values.contact || waPhone,
+      brief: values.brief,
+      services,
+    };
+    const checked = checkEnquiry(candidate, chipServices);
+    if (Object.keys(checked.errors).length === 0) {
+      openWhatsAppWithLead(checked.values);
+      return;
+    }
+    setWaPromptOpen((open) => !open);
+  };
+
+  const handleWaPreSubmit = (e) => {
+    e.preventDefault();
+    setWaErr("");
+    const candidate = {
+      name: waName,
+      contact: waPhone,
+      brief: values.brief,
+      services,
+    };
+    const checked = checkEnquiry(candidate, chipServices);
+    if (Object.keys(checked.errors).length > 0) {
+      setWaErr(checked.errors.name || checked.errors.contact);
+      return;
+    }
+    openWhatsAppWithLead(checked.values);
+  };
+
   const sent = notice !== null && notice.kind === "ok";
-  let buttonLabel = "SEND ENQUIRY";
-  if (!canSendFromSite) buttonLabel = quickChat ? "SEND ON WHATSAPP" : "SEND BY EMAIL";
+  let buttonLabel = formText.submitLabel;
+  if (!canSendFromSite) buttonLabel = quickChat ? formText.whatsappSubmitLabel : formText.emailSubmitLabel;
   else if (pending) buttonLabel = "SENDING...";
   else if (sent) buttonLabel = "✔ ENQUIRY SENT";
 
+  const { attrs } = sectionLayoutProps(sectionKey, layoutOptions, "left");
+
   return (
-    <section className="section-wrap content-grid" id="contact">
+    <section
+      className="section-wrap content-grid"
+      {...attrs}
+    >
       <div className="contact-info-col">
-        <span className="section-tag">{"// 07 — GET IN TOUCH"}</span>
+        {content.tag && <span className="section-tag">{content.tag}</span>}
         <h2 className="section-title">
-          Let&apos;s talk about your <em>project</em>.
+          {content.titleLead || "Let's talk about your"}{" "}
+          {content.titleAccent && <em>{content.titleAccent}</em>}
+          {content.titleTail || "."}
         </h2>
-        <p className="section-subtext">
-          Send a few lines about the problem. The engineers who would build it reply within 24 hours
-          with a plan and a price.
-        </p>
+        {content.subtext && <p className="section-subtext">{content.subtext}</p>}
         <div className="contact-meta">
           <div>
-            <strong>STUDIO LOCATIONS:</strong>
+            <strong>{content.locationsHeading || "STUDIO LOCATIONS:"}</strong>
           </div>
-          <div className="muted">• BENGALURU // Karnataka</div>
-          <div className="muted">• MUMBAI // Maharashtra</div>
+          {locations.map((loc, idx) => (
+            <div key={`${loc.city}-${idx}`} className="muted">
+              {`• ${loc.city.toUpperCase()} // ${loc.region}`}
+            </div>
+          ))}
           <div className="contact-email-row">
-            DIRECT EMAIL: <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+            {content.emailLabel || "DIRECT EMAIL:"} <a href={`mailto:${siteEmail}`}>{siteEmail}</a>
           </div>
         </div>
 
         {quickChat && (
-          <a
-            href={quickChat}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="whatsapp-quick-btn"
-            data-cursor="WHATSAPP"
-          >
-            <span className="whatsapp-quick-label">
-              <SocialGlyph name="whatsapp" />
-              QUICK CHAT ON WHATSAPP
-            </span>
-            <span aria-hidden="true">→</span>
-          </a>
+          <div className="cms-wa-capture-wrap">
+            <a
+              href={quickChat}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="whatsapp-quick-btn"
+              data-cursor="WHATSAPP"
+              onClick={handleQuickWhatsApp}
+            >
+              <span className="whatsapp-quick-label">
+                <SocialGlyph name="whatsapp" />
+                {content.whatsappBtnLabel || "QUICK CHAT ON WHATSAPP"}
+              </span>
+              <span aria-hidden="true">→</span>
+            </a>
+
+            {waPromptOpen && (
+              <form className="cms-wa-prebox" onSubmit={handleWaPreSubmit}>
+                <p>Quick step before WhatsApp opens — tell us who to reply to:</p>
+                <input
+                  type="text"
+                  required
+                  className="form-input"
+                  placeholder="Your name *"
+                  value={waName}
+                  onChange={(e) => setWaName(e.target.value)}
+                />
+                <input
+                  type="text"
+                  required
+                  className="form-input"
+                  placeholder="WhatsApp number or email *"
+                  value={waPhone}
+                  onChange={(e) => setWaPhone(e.target.value)}
+                />
+                {waErr && <span className="form-field-error">{waErr}</span>}
+                <div className="cms-wa-preactions">
+                  <button type="submit" className="btn-action-primary" disabled={pending}>
+                    <span>{pending ? "SAVING..." : "SAVE & OPEN WHATSAPP →"}</span>
+                  </button>
+                  <a
+                    href={quickChat}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="cms-wa-skip"
+                    onClick={() => setWaPromptOpen(false)}
+                  >
+                    Skip &amp; open WhatsApp
+                  </a>
+                </div>
+              </form>
+            )}
+          </div>
         )}
       </div>
 
       <div className="contact-form-col interactive-zone tilt-card">
         <form id="zevoIntakeForm" onSubmit={handleSubmit} noValidate>
           <fieldset className="service-field">
-            <legend>01 // WHAT DO YOU NEED?</legend>
+            <legend>{formText.servicesLegend}</legend>
             <div className="service-chips">
-              {SERVICES.map((service) => {
+              {chipServices.map((service) => {
                 const on = services.includes(service.id);
                 return (
                   <label
@@ -223,7 +360,7 @@ export default function ContactSection({ onSelectFace, canSendFromSite = false }
           </fieldset>
 
           <div className="form-group">
-            <label htmlFor="fName">02 // YOUR NAME &amp; COMPANY *</label>
+            <label htmlFor="fName">{formText.nameLabel}</label>
             <input
               ref={nameRef}
               type="text"
@@ -233,7 +370,7 @@ export default function ContactSection({ onSelectFace, canSendFromSite = false }
               required
               maxLength={LIMITS.name}
               autoComplete="name"
-              placeholder="Rohan Sharma — Founder / Operations"
+              placeholder={formText.namePlaceholder}
               value={values.name}
               onChange={setField("name")}
               aria-invalid={errors.name ? "true" : undefined}
@@ -247,7 +384,7 @@ export default function ContactSection({ onSelectFace, canSendFromSite = false }
           </div>
 
           <div className="form-group">
-            <label htmlFor="fEmail">03 // WORK EMAIL OR PHONE *</label>
+            <label htmlFor="fEmail">{formText.contactLabel}</label>
             <input
               ref={contactRef}
               type="text"
@@ -259,7 +396,7 @@ export default function ContactSection({ onSelectFace, canSendFromSite = false }
               autoComplete="email"
               autoCapitalize="none"
               spellCheck={false}
-              placeholder="rohan@company.com or +91 98200 ..."
+              placeholder={formText.contactPlaceholder}
               value={values.contact}
               onChange={setField("contact")}
               aria-invalid={errors.contact ? "true" : undefined}
@@ -273,20 +410,19 @@ export default function ContactSection({ onSelectFace, canSendFromSite = false }
           </div>
 
           <div className="form-group">
-            <label htmlFor="fScope">04 // WHAT SHOULD IT DO? (OPTIONAL)</label>
+            <label htmlFor="fScope">{formText.briefLabel}</label>
             <textarea
               id="fScope"
               name="brief"
               rows={3}
               className="form-input"
               maxLength={LIMITS.brief}
-              placeholder="For example: track stock across our three branches and send GST invoices from one place."
+              placeholder={formText.briefPlaceholder}
               value={values.brief}
               onChange={setField("brief")}
             />
           </div>
 
-          {/* Left empty by people (it is off screen); automated senders fill it in */}
           <div className="hp-field" aria-hidden="true">
             <label htmlFor="fRefCode">Leave this field empty</label>
             <input
@@ -302,11 +438,10 @@ export default function ContactSection({ onSelectFace, canSendFromSite = false }
 
           <button
             type="submit"
-            className="btn-action-primary"
+            className={`btn-action-primary${sent ? " is-success" : ""}`}
             style={{
               width: "100%",
               justifyContent: "space-between",
-              background: sent ? "#10B981" : "",
             }}
             data-cursor="TRANSMIT"
             disabled={pending}
@@ -337,9 +472,11 @@ export default function ContactSection({ onSelectFace, canSendFromSite = false }
                     <span aria-hidden="true">→</span>
                   </a>
                 )}
-                <a href={notice.links.email} className="btn-action-secondary">
-                  <span>SEND BY EMAIL</span>
-                </a>
+                {notice.links.email && (
+                  <a href={notice.links.email} className="btn-action-secondary">
+                    <span>SEND BY EMAIL</span>
+                  </a>
+                )}
               </div>
             )}
           </div>

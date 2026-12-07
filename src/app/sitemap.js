@@ -1,23 +1,28 @@
-import { SERVICES, SERVICES_UPDATED } from "@/lib/services";
-import { SITE } from "@/lib/site";
-import { WORK, WORK_UPDATED } from "@/lib/work";
+import { getAllPublishedPages, getSiteSettings } from "@/lib/cms/queries";
 
-// Every page of the site, for search engines. Service and project pages are
-// listed from lib/services.js and lib/work.js, so a new one appears here by
-// itself, with the date its data last changed.
-export default function sitemap() {
-  const newest = [SERVICES_UPDATED, WORK_UPDATED].sort().pop();
-  const page = (path, priority, lastModified) => ({
-    url: `${SITE.url}${path}`,
-    lastModified,
-    changeFrequency: "monthly",
-    priority,
-  });
-  return [
-    page("", 1, newest),
-    page("/services", 0.8, SERVICES_UPDATED),
-    ...SERVICES.map((service) => page(`/services/${service.slug}`, 0.8, SERVICES_UPDATED)),
-    page("/work", 0.8, WORK_UPDATED),
-    ...WORK.map((project) => page(`/work/${project.slug}`, 0.7, WORK_UPDATED)),
-  ];
+export default async function sitemap() {
+  const [site, pages] = await Promise.all([getSiteSettings(), getAllPublishedPages()]);
+  const baseUrl = site.site_url || "https://www.zevotechnologies.com";
+
+  return pages
+    .filter((page) => !page.seo?.noIndex)
+    .map((page) => {
+      const path = page.slug === "/" ? "" : page.slug;
+      let priority = 0.7;
+      if (page.slug === "/") priority = 1.0;
+      else if (page.page_type === "services_index" || page.page_type === "work_index" || page.page_type === "service_detail") {
+        priority = 0.8;
+      }
+
+      const lastMod = page.updated_at
+        ? page.updated_at.slice(0, 10)
+        : page.entity_meta?.updatedAt || "2026-11-29";
+
+      return {
+        url: `${baseUrl}${path}`,
+        lastModified: lastMod,
+        changeFrequency: "monthly",
+        priority,
+      };
+    });
 }

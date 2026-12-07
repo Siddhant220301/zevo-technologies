@@ -1,17 +1,33 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import SectionLink from "@/components/SectionLink";
 import { setMotionMode, useMotionChoice } from "@/lib/motion";
-import { NAV_LINKS } from "@/lib/nav";
+import { DEFAULT_SITE_SETTINGS } from "@/lib/cms/defaults";
 
-// Full-screen navigation for tablet and phone widths. Holds every control the
-// desktop header has, so nothing is lost when it is hidden. `home` is false on
-// the inner pages, where the links lead back to the home page.
-export default function MobileMenu({ open, onClose, onRollDice, home = true }) {
+function resolveNavHref(link, home) {
+  const raw = (link.href || "").trim();
+  if (!raw) return home ? `#${link.id || "hero"}` : `/#${link.id || "hero"}`;
+  if (raw.startsWith("#")) return home ? raw : `/${raw}`;
+  return raw;
+}
+
+export default function MobileMenu({
+  open,
+  onClose,
+  onRollDice,
+  home = true,
+  siteSettings = DEFAULT_SITE_SETTINGS,
+}) {
   const panelRef = useRef(null);
-  // "full" | "calm" once the page is running (null while rendering on the server)
   const motion = useMotionChoice();
+
+  const navLinks = (siteSettings?.nav_links || DEFAULT_SITE_SETTINGS.nav_links).filter(
+    (link) => link.visible !== false
+  );
+  const headerCfg = {
+    ...DEFAULT_SITE_SETTINGS.header_config,
+    ...(siteSettings?.header_config || {}),
+  };
 
   useEffect(() => {
     document.documentElement.classList.toggle("menu-open", open);
@@ -29,6 +45,9 @@ export default function MobileMenu({ open, onClose, onRollDice, home = true }) {
     };
   }, [open, onClose]);
 
+  const ctaHref = headerCfg.ctaHref || "#contact";
+  const resolvedCtaHref = ctaHref.startsWith("#") ? (home ? ctaHref : `/${ctaHref}`) : ctaHref;
+
   return (
     <div
       id="mobileMenu"
@@ -40,11 +59,11 @@ export default function MobileMenu({ open, onClose, onRollDice, home = true }) {
       aria-hidden={!open}
     >
       <nav className="mobile-menu-nav" aria-label="Sections">
-        {NAV_LINKS.map((link, i) => (
-          <SectionLink key={link.id} home={home} id={link.id} style={{ "--i": i }} onClick={onClose}>
+        {navLinks.map((link, i) => (
+          <a key={link.id} href={resolveNavHref(link, home)} style={{ "--i": i }} onClick={onClose}>
             <span className="idx">{String(i + 1).padStart(2, "0")}</span>
             <span>{link.label}</span>
-          </SectionLink>
+          </a>
         ))}
       </nav>
 
@@ -60,20 +79,22 @@ export default function MobileMenu({ open, onClose, onRollDice, home = true }) {
             {motion === "full" ? "MOTION: FULL" : "MOTION: LITE"}
           </button>
         )}
-        <button
-          type="button"
-          className="roll-dice-header-btn"
-          onClick={() => {
-            onRollDice();
-            onClose();
-          }}
-        >
-          <span>ROLL DIE</span>
-        </button>
-        <SectionLink home={home} id="contact" className="btn-action-primary" onClick={onClose}>
-          <span>CONTACT //</span>
+        {headerCfg.showRollDie !== false && (
+          <button
+            type="button"
+            className="roll-dice-header-btn"
+            onClick={() => {
+              onRollDice();
+              onClose();
+            }}
+          >
+            <span>{headerCfg.rollDieLabel || "ROLL DIE"}</span>
+          </button>
+        )}
+        <a href={resolvedCtaHref} className="btn-action-primary" onClick={onClose}>
+          <span>{headerCfg.ctaLabel || "CONTACT //"}</span>
           <span>→</span>
-        </SectionLink>
+        </a>
       </div>
     </div>
   );

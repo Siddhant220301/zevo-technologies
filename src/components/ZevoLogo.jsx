@@ -7,9 +7,27 @@ const VARIANTS = {
   compact: { viewBox: "0 6 400 124", subScale: 1.7, subY: 104 },
 };
 
-// Static, all-vector Zevo logo. Colours come from --logo-ink, --logo-accent
-// and --logo-sub, so one component works on light and dark backgrounds.
-export default function ZevoLogo({ variant = "full", className = "", title = "Zevo Technologies" }) {
+// Static, all-vector Zevo logo (or custom uploaded logo image when configured in Admin).
+export default function ZevoLogo({
+  variant = "full",
+  className = "",
+  title = "Zevo Technologies",
+  logoMode = "vector",
+  logoImageUrl = "",
+  logoImageAlt = "Zevo Technologies",
+}) {
+  if (logoMode === "image" && logoImageUrl) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={logoImageUrl}
+        alt={logoImageAlt || title}
+        className={`zevo-logo zevo-logo--img ${className}`.trim()}
+        style={{ objectFit: "contain" }}
+      />
+    );
+  }
+
   const v = VARIANTS[variant] || VARIANTS.full;
   return (
     <svg className={`zevo-logo ${className}`} viewBox={v.viewBox} role="img" aria-label={title}>

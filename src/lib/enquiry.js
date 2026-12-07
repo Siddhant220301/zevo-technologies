@@ -1,7 +1,6 @@
 import { SITE } from "@/lib/site";
 
-// What the studio builds, as the enquiry form offers it. `face` is the matching
-// face of the 3D die (the same order as the capability list).
+// Default chips (used as fallback when DB site_settings is not passed)
 export const SERVICES = [
   { id: "erp", label: "Custom ERP", face: 0 },
   { id: "interactive", label: "Website", face: 1 },
@@ -16,8 +15,6 @@ export const LIMITS = { name: 120, contact: 160, brief: 4000 };
 const EMAIL_PATTERN = /^[^\s@,;<>()]+@[^\s@,;<>()]+\.[^\s@,;<>()]{2,}$/;
 const EMAIL_IN_TEXT = /[^\s@,;<>()]+@[^\s@,;<>()]+\.[^\s@,;<>()]{2,}/;
 
-// The email address inside what the visitor typed, if there is one. The field
-// takes "email or phone", and people often give both.
 export function findEmail(text) {
   const match = typeof text === "string" ? text.match(EMAIL_IN_TEXT) : null;
   if (!match) return null;
@@ -25,7 +22,6 @@ export function findEmail(text) {
   return EMAIL_PATTERN.test(email) ? email : null;
 }
 
-// A phone number is in there when 7 to 15 digits remain once everything else is set aside
 export function hasPhone(text) {
   const digits = (typeof text === "string" ? text : "").replace(/\D/g, "");
   return digits.length >= 7 && digits.length <= 15;
@@ -40,10 +36,9 @@ const oneLine = (value, max) =>
     .trim()
     .slice(0, max);
 
-// Cleans what was typed and says what still needs fixing. The form runs it
-// before sending; the server runs it again and trusts only its own result.
-export function checkEnquiry(input) {
+export function checkEnquiry(input, allowedServices = SERVICES) {
   const source = input && typeof input === "object" ? input : {};
+  const list = Array.isArray(allowedServices) && allowedServices.length ? allowedServices : SERVICES;
   const chosen = Array.isArray(source.services) ? source.services : [];
   const values = {
     name: oneLine(source.name, LIMITS.name),
@@ -53,7 +48,7 @@ export function checkEnquiry(input) {
       .replace(CONTROL_CHARACTERS, "")
       .trim()
       .slice(0, LIMITS.brief),
-    services: SERVICES.filter((service) => chosen.includes(service.id)).map((service) => service.id),
+    services: list.filter((service) => chosen.includes(service.id)).map((service) => service.id),
   };
 
   const errors = {};
@@ -66,29 +61,31 @@ export function checkEnquiry(input) {
   return { values, errors };
 }
 
-// The enquiry as plain lines of text (expects values that checkEnquiry cleaned)
-export function enquiryLines(values) {
-  const wanted = SERVICES.filter((service) => values.services.includes(service.id)).map(
-    (service) => service.label
-  );
+export function enquiryLines(values, allowedServices = SERVICES) {
+  const list = Array.isArray(allowedServices) && allowedServices.length ? allowedServices : SERVICES;
+  const wanted = list
+    .filter((service) => values.services.includes(service.id))
+    .map((service) => service.label);
   const lines = [`Name: ${values.name}`, `Contact: ${values.contact}`];
   if (wanted.length) lines.push(`Looking for: ${wanted.join(", ")}`);
   if (values.brief) lines.push("", values.brief);
   return lines;
 }
 
-// The message a visitor sends directly, pre-filled in WhatsApp or their email app
-export function composeEnquiry(values) {
-  return [`Hi ${SITE.name}, I would like to discuss a project.`, "", ...enquiryLines(values)].join("\n");
+export function composeEnquiry(values, { brandName = SITE.name, allowedServices = SERVICES } = {}) {
+  return [
+    `Hi ${brandName}, I would like to discuss a project.`,
+    "",
+    ...enquiryLines(values, allowedServices),
+  ].join("\n");
 }
 
 export const enquirySubject = (values) => `Project enquiry: ${values.name}`;
 
-// null while no WhatsApp number is set
-export function whatsappLink(text) {
-  return SITE.whatsapp ? `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(text)}` : null;
+export function whatsappLink(text, whatsappNumber = SITE.whatsapp) {
+  return whatsappNumber ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(text)}` : null;
 }
 
-export function mailtoLink(subject, body) {
-  return `mailto:${SITE.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+export function mailtoLink(subject, body, email = SITE.email) {
+  return `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }

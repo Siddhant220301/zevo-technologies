@@ -1,37 +1,57 @@
-import { FAQS } from "@/lib/faq";
-import { SERVICES } from "@/lib/services";
-import { SITE } from "@/lib/site";
-import { WORK } from "@/lib/work";
+import {
+  getPublishedPageBySlug,
+  getPublishedPagesByType,
+  getSiteSettings,
+} from "@/lib/cms/queries";
 
-// /llms.txt: a plain-text summary of the studio for AI assistants and answer
-// engines (ChatGPT, Perplexity, Google's AI answers and others read this kind
-// of file). It is built from the same data as the pages, so it stays up to
-// date by itself, and it is generated once at build time.
-export function GET() {
-  const cities = SITE.locations.map((place) => place.city).join(" and ");
+export async function GET() {
+  const [site, homePage, servicePages, workPages] = await Promise.all([
+    getSiteSettings(),
+    getPublishedPageBySlug("/"),
+    getPublishedPagesByType("service_detail"),
+    getPublishedPagesByType("work_detail"),
+  ]);
+
+  const baseUrl = site.site_url || "https://www.zevotechnologies.com";
+  const cities = (site.locations || []).map((place) => place.city).join(" and ");
+  const faqSection = (homePage?.sections || []).find(
+    (s) => s.section_type === "faq" && s.is_visible !== false
+  );
+  const faqs = Array.isArray(faqSection?.content?.items) ? faqSection.content.items : [];
+
   const lines = [
-    `# ${SITE.name}`,
+    `# ${site.brand_name}`,
     "",
-    `> ${SITE.description}`,
+    `> ${site.default_meta_description}`,
     "",
-    `${SITE.name} is a custom software studio based in ${cities}, India, working with businesses across India. The same engineers and designers plan, design and build every project. Clients own the source code and data, and there are no per-user fees.`,
+    `${site.brand_name} is a custom software studio based in ${cities || "India"}, working with businesses across India. The same engineers and designers plan, design and build every project. Clients own the source code and data, and there are no per-user fees.`,
     "",
     "## Services",
     "",
-    ...SERVICES.map((service) => `- [${service.name}](${SITE.url}/services/${service.slug}): ${service.metaDescription}`),
+    ...servicePages.map(
+      (p) =>
+        `- [${p.entity_meta?.name || p.title}](${baseUrl}${p.slug}): ${
+          p.seo?.metaDescription || p.entity_meta?.lead || ""
+        }`
+    ),
     "",
     "## Work",
     "",
-    ...WORK.map((project) => `- [${project.cardTitle}](${SITE.url}/work/${project.slug}) (${project.status.toLowerCase()}): ${project.summary}`),
+    ...workPages.map(
+      (p) =>
+        `- [${p.entity_meta?.cardTitle || p.title}](${baseUrl}${p.slug}) (${(
+          p.entity_meta?.status || "project"
+        ).toLowerCase()}): ${p.entity_meta?.summary || p.seo?.metaDescription || ""}`
+    ),
     "",
     "## Questions",
     "",
-    ...FAQS.flatMap((faq) => [`### ${faq.q}`, "", faq.a, ""]),
+    ...faqs.flatMap((faq) => [`### ${faq.q}`, "", faq.a, ""]),
     "## Contact",
     "",
-    `- Email: ${SITE.email}`,
-    `- Enquiry form: ${SITE.url}/#contact`,
-    ...(SITE.whatsapp ? [`- WhatsApp: https://wa.me/${SITE.whatsapp}`] : []),
+    `- Email: ${site.email}`,
+    `- Enquiry form: ${baseUrl}/#contact`,
+    ...(site.whatsapp ? [`- WhatsApp: https://wa.me/${site.whatsapp}`] : []),
     "",
   ];
 

@@ -49,7 +49,13 @@ export default function TiltCardInitializer() {
     };
 
     const onMove = (e) => {
-      const card = e.target instanceof Element ? e.target.closest(".tilt-card") : null;
+      let card = e.target instanceof Element ? e.target.closest(".tilt-card") : null;
+      if (card) {
+        const hoverMode = card.closest("[data-hover]")?.getAttribute("data-hover");
+        if (hoverMode === "none" || hoverMode === "lift" || hoverMode === "glow") {
+          card = null;
+        }
+      }
       if (card !== active) {
         release();
         if (!card) return;

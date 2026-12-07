@@ -1,15 +1,23 @@
-import PageShell from "@/components/PageShell";
+import DynamicPageShell from "@/components/cms/DynamicPageShell";
+import { getSiteSettings, getThemeConfig } from "@/lib/cms/queries";
 
 export const metadata = {
   title: "Page not found",
 };
 
-// Shown for any address that does not exist
-export default function NotFound() {
+export default async function NotFound() {
+  const [siteSettings, themeConfig] = await Promise.all([getSiteSettings(), getThemeConfig()]);
+
   return (
-    <PageShell face={4} actionHref="/#contact" untilId="no-action-bar">
+    <DynamicPageShell
+      siteSettings={siteSettings}
+      themeConfig={themeConfig}
+      layout="article"
+      face={4}
+      actionHref="/#contact"
+      untilId="no-action-bar"
+    >
       <section className="svc-hero content-grid" id="hero">
-        {/* Phones only: reserved space where the 3D die sits above the heading */}
         <div className="stage-slot stage-slot--hero" aria-hidden="true" />
 
         <span className="section-tag">{"// 404 — PAGE NOT FOUND"}</span>
@@ -30,6 +38,6 @@ export default function NotFound() {
           </a>
         </div>
       </section>
-    </PageShell>
+    </DynamicPageShell>
   );
 }

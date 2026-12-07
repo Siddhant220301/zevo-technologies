@@ -1,8 +1,15 @@
-import { SITE } from "@/lib/site";
+import { getSiteSettings } from "@/lib/cms/queries";
 
-export default function robots() {
+export default async function robots() {
+  const site = await getSiteSettings();
+  const baseUrl = site.site_url || "https://www.zevotechnologies.com";
+
   return {
-    rules: { userAgent: "*", allow: "/" },
-    sitemap: `${SITE.url}/sitemap.xml`,
+    rules: {
+      userAgent: "*",
+      allow: "/",
+      disallow: ["/admin", "/admin/", "/preview", "/api/admin"],
+    },
+    sitemap: `${baseUrl}/sitemap.xml`,
   };
 }

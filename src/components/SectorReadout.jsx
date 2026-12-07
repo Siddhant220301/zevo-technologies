@@ -2,17 +2,12 @@
 
 import { useEffect, useRef } from "react";
 
-// What the read-out must never cover: the call-to-action buttons and the list
-// of projects in "Our work"
 const CTA_SELECTOR = ".btn-action-primary, .btn-action-secondary, .whatsapp-quick-btn, .work-index";
 
 const overlaps = (a, b) =>
   a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 
-// The "ACTIVE SECTOR" read-out pinned to the bottom right on desktop: which
-// face of the die is in front. It steps aside whenever it would cover a
-// call-to-action or the footer.
-export default function SectorReadout({ activeSector }) {
+export default function SectorReadout({ activeSector, defaultSector = "01 // CUSTOM ERP" }) {
   const badgeRef = useRef(null);
 
   useEffect(() => {
@@ -24,7 +19,6 @@ export default function SectorReadout({ activeSector }) {
       if (!badge) return;
       const rect = badge.getBoundingClientRect();
       if (rect.width === 0) return;
-      // It also steps aside over the footer, where the studio details sit
       const footer = document.querySelector("footer");
       const covers =
         (footer && overlaps(rect, footer.getBoundingClientRect())) ||
@@ -50,7 +44,7 @@ export default function SectorReadout({ activeSector }) {
 
   return (
     <div className="dice-telemetry-badge" id="diceReadout" ref={badgeRef}>
-      ON THE DIE: <strong>[{activeSector || "01 // CUSTOM ERP"}]</strong> — DRAG IT TO SPIN
+      ON THE DIE: <strong>[{activeSector || defaultSector}]</strong> — DRAG IT TO SPIN
     </div>
   );
 }

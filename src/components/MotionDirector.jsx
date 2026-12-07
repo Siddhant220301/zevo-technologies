@@ -23,13 +23,24 @@ const CARD_SELECTOR = [
   ".case-stat-grid.work-facts",
   ".contact-form-col",
   ".whatsapp-quick-btn",
+  ".cms-card",
+  ".cms-rich-card",
+  ".cms-bento-card",
+  ".cms-split-panel",
+  ".cms-split-media",
+  ".cms-stat-tile",
+  ".cms-gallery-card",
+  ".cms-video-card",
+  ".cms-compare-wrap",
+  ".cms-tabs-shell",
+  ".hero-photo-frame",
 ].join(", ");
 
 // Small parts that follow their card in, one after another and more softly
 const SOFT_SELECTOR = ".about-creds-strip > div";
 
 // Screenshots that drift a little against the scroll, for depth
-const DRIFT_SELECTOR = ".work-shot-frame, .case-shot";
+const DRIFT_SELECTOR = ".work-shot-frame, .case-shot, .cms-split-media-frame, .cms-gallery-frame";
 
 // On phones the hero card and metrics sit below the first screen, so they
 // enter on scroll like every other card. On desktop the CSS arrival owns them.
@@ -348,6 +359,8 @@ export default function MotionDirector() {
       // Only what is still below the screen waits for its entrance. Anything
       // already visible stays visible, so nothing ever blinks out.
       const watch = (el, variant) => {
+        const animSection = el.closest("[data-anim]");
+        if (animSection?.getAttribute("data-anim") === "none") return;
         if (el.getBoundingClientRect().top < viewportHeight) return;
         prime(el, variant);
         observer.observe(el);

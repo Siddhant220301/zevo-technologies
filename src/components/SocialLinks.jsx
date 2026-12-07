@@ -1,6 +1,5 @@
-import { SITE } from "@/lib/site";
+import { DEFAULT_SITE_SETTINGS } from "@/lib/cms/defaults";
 
-// Brand marks from Simple Icons (CC0), drawn in the site's own colours
 const ICONS = {
   facebook: {
     label: "Facebook",
@@ -28,7 +27,6 @@ const ICONS = {
   },
 };
 
-// One brand mark as an inline icon (decorative: the link around it is labelled)
 export function SocialGlyph({ name }) {
   const icon = ICONS[name];
   if (!icon) return null;
@@ -39,17 +37,18 @@ export function SocialGlyph({ name }) {
   );
 }
 
-// The social icons, in the order of lib/site.js, then WhatsApp. Each one links
-// to the address set there; until an address is filled in, the icon is shown
-// but is not a link.
-export default function SocialLinks({ className = "" }) {
+export default function SocialLinks({ className = "", siteSettings = DEFAULT_SITE_SETTINGS }) {
+  const social = siteSettings?.social_links || DEFAULT_SITE_SETTINGS.social_links;
+  const brandName = siteSettings?.brand_name || DEFAULT_SITE_SETTINGS.brand_name;
+  const whatsapp = siteSettings?.whatsapp || "";
+
   const links = [
-    ...Object.entries(SITE.social).filter(([key]) => ICONS[key]),
-    ["whatsapp", SITE.whatsapp ? `https://wa.me/${SITE.whatsapp}` : ""],
+    ...Object.entries(social).filter(([key]) => ICONS[key]),
+    ["whatsapp", whatsapp ? `https://wa.me/${whatsapp}` : ""],
   ];
 
   return (
-    <ul className={`social-links ${className}`.trim()} aria-label={`${SITE.name} on social media`}>
+    <ul className={`social-links ${className}`.trim()} aria-label={`${brandName} on social media`}>
       {links.map(([key, href]) => {
         const icon = ICONS[key];
         const glyph = <SocialGlyph name={key} />;
@@ -60,14 +59,19 @@ export default function SocialLinks({ className = "" }) {
                 href={href}
                 target="_blank"
                 rel="noopener noreferrer me"
-                aria-label={`${SITE.name} on ${icon.label}`}
+                aria-label={`${brandName} on ${icon.label}`}
                 title={icon.label}
                 data-cursor={icon.label.toUpperCase()}
               >
                 {glyph}
               </a>
             ) : (
-              <span className="is-pending" role="img" aria-label={`${icon.label} (coming soon)`} title={`${icon.label}: coming soon`}>
+              <span
+                className="is-pending"
+                role="img"
+                aria-label={`${icon.label} (coming soon)`}
+                title={`${icon.label}: coming soon`}
+              >
                 {glyph}
               </span>
             )}

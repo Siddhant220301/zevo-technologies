@@ -4,11 +4,20 @@ import { useEffect, useState } from "react";
 import ZevoLogoReveal from "@/components/ZevoLogoReveal";
 import SocialLinks from "@/components/SocialLinks";
 import { setMotionMode, useMotionChoice } from "@/lib/motion";
+import { DEFAULT_SITE_SETTINGS } from "@/lib/cms/defaults";
 
-export default function Footer() {
+export default function Footer({ siteSettings = DEFAULT_SITE_SETTINGS }) {
   const [timeStr, setTimeStr] = useState("00:00:00");
-  // "full" | "calm" once the page is running (null while rendering on the server)
   const motion = useMotionChoice();
+
+  const footerCfg = {
+    ...DEFAULT_SITE_SETTINGS.footer_config,
+    ...(siteSettings?.footer_config || {}),
+  };
+  const headerCfg = {
+    ...DEFAULT_SITE_SETTINGS.header_config,
+    ...(siteSettings?.header_config || {}),
+  };
 
   useEffect(() => {
     const updateClock = () => {
@@ -25,16 +34,47 @@ export default function Footer() {
     return () => clearInterval(interval);
   }, []);
 
+  const columns = Array.isArray(footerCfg.columns) ? footerCfg.columns : [];
+
   return (
     <footer className="interactive-zone">
       <div className="footer-inner">
-        <ZevoLogoReveal className="footer-logo" />
+        {headerCfg.logoMode === "image" && headerCfg.logoImageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={headerCfg.logoImageUrl}
+            alt={headerCfg.logoImageAlt || siteSettings?.brand_name}
+            className="footer-logo"
+            style={{ maxHeight: 72, width: "auto", objectFit: "contain" }}
+          />
+        ) : (
+          <ZevoLogoReveal className="footer-logo" />
+        )}
+
+        {columns.length > 0 && (
+          <div className="footer-columns">
+            {columns.map((col) => (
+              <div key={col.title} className="footer-col">
+                <strong>{col.title}</strong>
+                <ul>
+                  {(col.links || []).map((link) => (
+                    <li key={`${col.title}-${link.href}`}>
+                      <a href={link.href}>{link.label}</a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        )}
+
         <div className="footer-meta">
-          <SocialLinks />
-          <div>© 2026 ZEVO TECHNOLOGIES · CUSTOM SOFTWARE STUDIO</div>
-          <div id="utcClock">STUDIO TIME // {timeStr} IST · BENGALURU &amp; MUMBAI</div>
-          {/* Full motion is the default; anyone who prefers less can switch it here */}
-          {motion && (
+          <SocialLinks siteSettings={siteSettings} />
+          <div>{footerCfg.copyrightText}</div>
+          <div id="utcClock">
+            {footerCfg.clockPrefix || "STUDIO TIME //"} {timeStr} {footerCfg.clockSuffix || "IST · BENGALURU & MUMBAI"}
+          </div>
+          {footerCfg.showMotionToggle !== false && motion && (
             <button
               type="button"
               className="motion-toggle-link"

@@ -1,21 +1,34 @@
 import FaqList from "@/components/FaqList";
-import { FAQS } from "@/lib/faq";
+import { sectionLayoutProps } from "@/lib/cms/sectionLayout";
 
-// Questions and answers before the enquiry form
-export default function FaqSection() {
+export default function FaqSection({
+  sectionKey = "faq",
+  content = {},
+  layoutOptions = {},
+}) {
+  const { attrs, headerClass } = sectionLayoutProps(sectionKey, layoutOptions, "left");
+  const items = Array.isArray(content.items) ? content.items : [];
+
   return (
-    <section className="section-wrap content-grid" id="faq">
-      <div className="section-header-left">
-        <span className="section-tag">{"// 06 — QUESTIONS"}</span>
+    <section
+      className="section-wrap content-grid"
+      {...attrs}
+    >
+      <div className={headerClass}>
+        {content.tag && <span className="section-tag">{content.tag}</span>}
         <h2 className="section-title">
-          Questions, <em>answered</em>.
+          {content.titleLead}{" "}
+          {content.titleAccent && <em>{content.titleAccent}</em>}
+          {content.titleTail || "."}
         </h2>
-        <p className="section-subtext">
-          What most teams want to know before starting a custom software project with us.
-        </p>
+        {content.subtext && <p className="section-subtext">{content.subtext}</p>}
       </div>
 
-      <FaqList items={FAQS} />
+      <FaqList
+        items={items}
+        idPrefix={sectionKey}
+        defaultOpenIndex={typeof content.defaultOpenIndex === "number" ? content.defaultOpenIndex : 0}
+      />
     </section>
   );
 }

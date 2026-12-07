@@ -2,18 +2,15 @@
 
 import { useState } from "react";
 
-// An accordion of questions. Every answer is in the page for search engines
-// and screen readers; a closed one is only folded away.
-export default function FaqList({ items, idPrefix = "faq" }) {
-  // Index of the open question (-1 = all closed)
-  const [open, setOpen] = useState(0);
+export default function FaqList({ items = [], idPrefix = "faq", defaultOpenIndex = 0 }) {
+  const [open, setOpen] = useState(defaultOpenIndex);
 
   return (
     <div className="faq-list interactive-zone">
       {items.map((item, i) => {
         const isOpen = open === i;
         return (
-          <div key={item.q} className={`faq-item ${isOpen ? "is-open" : ""}`}>
+          <div key={`${item.q}-${i}`} className={`faq-item ${isOpen ? "is-open" : ""}`}>
             <h3 className="faq-heading">
               <button
                 type="button"

@@ -1,15 +1,17 @@
-import { SITE } from "@/lib/site";
+import { getSiteSettings, getThemeConfig } from "@/lib/cms/queries";
 
-// Install details for phones ("Add to Home Screen") and browsers
-export default function manifest() {
+export default async function manifest() {
+  const [site, theme] = await Promise.all([getSiteSettings(), getThemeConfig()]);
+  const bg = theme?.light_tokens?.bgPrimary || "#F4F2ED";
+
   return {
-    name: SITE.name,
-    short_name: "Zevo",
-    description: SITE.description,
+    name: site.brand_name,
+    short_name: site.brand_name.split(" ")[0] || "Zevo",
+    description: site.default_meta_description,
     start_url: "/",
     display: "standalone",
-    background_color: "#F4F2ED",
-    theme_color: "#F4F2ED",
+    background_color: bg,
+    theme_color: bg,
     icons: [
       { src: "/icon.svg", sizes: "any", type: "image/svg+xml" },
       { src: "/icon-192.png", sizes: "192x192", type: "image/png" },

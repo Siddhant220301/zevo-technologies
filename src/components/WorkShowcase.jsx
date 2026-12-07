@@ -3,51 +3,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import ReelFilm from "@/components/ReelFilm";
+import { useDieStage } from "@/components/cms/DieStageContext";
 import { gsap } from "@/lib/gsap";
+import { sectionLayoutProps } from "@/lib/cms/sectionLayout";
 import { getMotionMode } from "@/lib/motion";
-import { REEL } from "@/lib/reel";
-import { SERVICES } from "@/lib/services";
-import { WORK } from "@/lib/work";
 
-// "Our work": the real projects (lib/work.js), each with its product film or,
-// until the film exists, a still of the product (lib/reel.js).
-//
-// With full motion on a screen tall enough, the section holds still while the
-// page scrolls and the projects glide past sideways, one at a time, with a
-// short rest on each (the layout itself is plain CSS, see globals.css section
-// 28; this component only moves the row). A list of the projects (a row of
-// numbers on phones) shows which one is in front and jumps to any of them, and
-// on a phone a sideways swipe moves one project along. With lighter motion, on
-// a short screen, or before the script runs, the same projects sit in an
-// ordinary sideways swipe row.
-//
-// As each project comes to the front, the 3D die turns to the face of the
-// service behind it (`onProject` receives the face number).
-
-const filmOf = (slug) => REEL.find((item) => item.work === slug) || null;
-// Each project's film, made once so its player keeps the same props from one
-// render to the next (a new object would restart the player). The cards are
-// landscape on every screen, so they play the desktop file.
-const FILMS = Object.fromEntries(
-  REEL.filter((item) => item.video && item.video.desktop).map((item) => [item.work, { desktop: item.video.desktop }])
-);
-// The die face of the main service behind a project (lib/services.js)
-const faceOf = (project) => {
-  const service = SERVICES.find((item) => item.slug === project.services[0]);
-  return service ? service.face : 0;
-};
 const pad = (n) => String(n).padStart(2, "0");
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
-// Each project rests for a moment before the next one glides in
 const glide = (f) => {
   const t = clamp01((f - 0.2) / 0.6);
   return t * t * (3 - 2 * t);
 };
-// Must match the media query of the pinned layout in globals.css
 const PIN_QUERY = "(min-height: 521px)";
 const canPin = () => getMotionMode() !== "calm" && window.matchMedia(PIN_QUERY).matches;
 
-// Page position at which project `n` is in front
 const scrollTopFor = (scroller, sticky, n, last) => {
   const rect = scroller.getBoundingClientRect();
   const range = Math.max(1, rect.height - sticky.offsetHeight);
@@ -60,7 +29,17 @@ const scrollPageTo = (top, immediate) => {
   else window.scrollTo({ top, behavior: immediate ? "instant" : "smooth" });
 };
 
-export default function WorkShowcase({ onProject }) {
+export default function WorkShowcase({
+  sectionKey = "cases",
+  content = {},
+  layoutOptions = {},
+  projects = [],
+  serviceFaceBySlug = {},
+  onProject,
+}) {
+  const { rollToFace } = useDieStage();
+  const handleFace = onProject || rollToFace;
+
   const scrollerRef = useRef(null);
   const stickyRef = useRef(null);
   const windowRef = useRef(null);
@@ -73,7 +52,32 @@ export default function WorkShowcase({ onProject }) {
   const [seen, setSeen] = useState(false);
   const [failed, setFailed] = useState({});
 
-  // Pinned or swipe row: decided by the motion mode and the screen height
+  const list = useMemo(() => {
+    if (content.source === "custom" && Array.isArray(content.customSlugs) && content.customSlugs.length > 0) {
+      return projects.filter((p) => content.customSlugs.includes(p.slug));
+    }
+    return projects;
+  }, [projects, content.source, content.customSlugs]);
+
+  const filmsMap = useMemo(
+    () =>
+      Object.fromEntries(
+        list
+          .filter((project) => project.reel?.video?.desktop)
+          .map((project) => [project.slug, { desktop: project.reel.video.desktop }])
+      ),
+    [list]
+  );
+
+  const faceOf = useCallback(
+    (project) => {
+      if (!project) return 0;
+      const firstSvc = Array.isArray(project.services) ? project.services[0] : null;
+      return firstSvc && typeof serviceFaceBySlug[firstSvc] === "number" ? serviceFaceBySlug[firstSvc] : 0;
+    },
+    [serviceFaceBySlug]
+  );
+
   useEffect(() => {
     const query = window.matchMedia(PIN_QUERY);
     const decide = () => setPinned(canPin());
@@ -82,8 +86,6 @@ export default function WorkShowcase({ onProject }) {
     return () => query.removeEventListener("change", decide);
   }, []);
 
-  // The screenshots start loading about a screen before the section arrives,
-  // so a project never slides in empty; "seen" is when the projects are on screen
   useEffect(() => {
     const scroller = scrollerRef.current;
     if (!scroller) return undefined;
@@ -111,7 +113,6 @@ export default function WorkShowcase({ onProject }) {
     };
   }, []);
 
-  // Sideways travel, driven by the page scroll
   useEffect(() => {
     const scroller = scrollerRef.current;
     const sticky = stickyRef.current;
@@ -157,14 +158,9 @@ export default function WorkShowcase({ onProject }) {
       measure();
       schedule();
     };
-
-    // The row is moved by the page scroll only: a focused link must not
-    // scroll the clipped row by itself
     const keepStill = () => {
       if (view.scrollLeft !== 0) view.scrollLeft = 0;
     };
-
-    // Tabbing to a link in a project further along brings that project in
     const onFocus = (e) => {
       const panel = e.target instanceof Element ? e.target.closest(".work-panel") : null;
       const n = panel ? panels.indexOf(panel) : -1;
@@ -172,7 +168,6 @@ export default function WorkShowcase({ onProject }) {
       scrollPageTo(scrollTopFor(scroller, sticky, n, last), true);
     };
 
-    // Phones: a sideways swipe moves one project along
     let startX = 0;
     let startY = 0;
     let tracking = false;
@@ -216,9 +211,8 @@ export default function WorkShowcase({ onProject }) {
         panel.style.removeProperty("--dist");
       });
     };
-  }, [pinned]);
+  }, [pinned, list.length]);
 
-  // Swipe row: the project nearest the left edge is in front
   useEffect(() => {
     const scroller = scrollerRef.current;
     const view = windowRef.current;
@@ -253,7 +247,6 @@ export default function WorkShowcase({ onProject }) {
     };
   }, [pinned]);
 
-  // A project's figures count up the first time it comes to the front
   useEffect(() => {
     if (!seen || counted.current.has(active) || getMotionMode() === "calm") return;
     counted.current.add(active);
@@ -283,12 +276,10 @@ export default function WorkShowcase({ onProject }) {
     });
   }, [active, seen]);
 
-  // The die turns to the face of the service behind the project in front
   useEffect(() => {
-    if (seen && onProject) onProject(faceOf(WORK[active]));
-  }, [active, seen, onProject]);
+    if (seen && handleFace && list[active]) handleFace(faceOf(list[active]));
+  }, [active, seen, handleFace, list, faceOf]);
 
-  // Jump to a project from the list
   const go = useCallback(
     (n) => {
       const scroller = scrollerRef.current;
@@ -306,51 +297,50 @@ export default function WorkShowcase({ onProject }) {
     [pinned]
   );
 
-  // One steady handler per project: a film that will not play gives its card
-  // back to the still
   const filmErrors = useMemo(
     () =>
       Object.fromEntries(
-        WORK.map((project) => [project.slug, () => setFailed((current) => ({ ...current, [project.slug]: true }))])
+        list.map((project) => [project.slug, () => setFailed((current) => ({ ...current, [project.slug]: true }))])
       ),
-    []
+    [list]
   );
 
+  const { attrs, headerClass } = sectionLayoutProps(sectionKey, layoutOptions, "right");
+
+  if (list.length === 0) return null;
+
   return (
-    <section className="section-wrap content-grid work-section" id="cases">
-      <div className="section-header-right">
-        <span className="section-tag">{"// 05 — OUR WORK"}</span>
+    <section
+      className="section-wrap content-grid work-section"
+      {...attrs}
+    >
+      <div className={headerClass}>
+        {content.tag && <span className="section-tag">{content.tag}</span>}
         <h2 className="section-title">
-          Real products, <em>in motion</em>.
+          {content.titleLead}{" "}
+          {content.titleAccent && <em>{content.titleAccent}</em>}
+          {content.titleTail || "."}
         </h2>
-        <p className="section-subtext">
-          Four products we have built, from a university ERP in daily use to a hospital website.
-          Keep scrolling to move through them. Each one opens into its own case study.
-        </p>
+        {content.subtext && <p className="section-subtext">{content.subtext}</p>}
       </div>
 
-      {/* Reserved space where the 3D die sits beside the heading (desktop) */}
       <div className="stage-slot" aria-hidden="true" />
 
-      <div className="work-scroller" ref={scrollerRef} style={{ "--panels": WORK.length }}>
+      <div className="work-scroller" ref={scrollerRef} style={{ "--panels": list.length }}>
         <div className="work-sticky" ref={stickyRef}>
           <div className="work-window interactive-zone" ref={windowRef}>
             <div className="work-track" ref={trackRef}>
-              {WORK.map((project, i) => {
-                const reel = filmOf(project.slug);
-                const film = FILMS[project.slug] && !failed[project.slug] ? FILMS[project.slug] : null;
+              {list.map((project, i) => {
+                const reel = project.reel || null;
+                const film = filmsMap[project.slug] && !failed[project.slug] ? filmsMap[project.slug] : null;
                 const still = (reel && reel.poster) || (project.shot && project.shot.src);
                 return (
                   <article
                     key={project.slug}
                     className={`work-panel ${i === active ? "is-front" : ""}`}
                     data-tone={project.tone}
-                    aria-label={`${i + 1} of ${WORK.length}: ${project.name}`}
+                    aria-label={`${i + 1} of ${list.length}: ${project.name}`}
                   >
-                    {/* The still always sits underneath (resized, and only
-                        fetched as the section nears); a film plays over it
-                        without a poster of its own, so no full-size picture
-                        is downloaded when the page opens */}
                     <div className="work-media">
                       {still && (
                         <Image
@@ -372,7 +362,7 @@ export default function WorkShowcase({ onProject }) {
                       )}
                       <span className="work-media-label">
                         {film ? <i className="recording-dot" /> : <i className="work-media-dot" />}
-                        {reel ? reel.kicker : `${pad(i + 1)} // ${project.industry.toUpperCase()}`}
+                        {reel?.kicker || `${pad(i + 1)} // ${(project.industry || "CASE STUDY").toUpperCase()}`}
                       </span>
                     </div>
 
@@ -383,7 +373,7 @@ export default function WorkShowcase({ onProject }) {
                       </h3>
                       <p className="work-summary">{project.summary}</p>
                       <ul className="work-facts">
-                        {project.facts.map((fact) => (
+                        {(project.facts || []).map((fact) => (
                           <li key={fact.label} className="work-fact">
                             <strong>{fact.value}</strong>
                             <span>{fact.label}</span>
@@ -405,12 +395,11 @@ export default function WorkShowcase({ onProject }) {
             </div>
           </div>
 
-          {/* Desktop: where the die rests while the projects go by */}
           <div className="stage-slot work-stage" aria-hidden="true" />
 
           <nav className="work-index interactive-zone" aria-label="Projects">
             <ol>
-              {WORK.map((project, i) => (
+              {list.map((project, i) => (
                 <li key={project.slug}>
                   <button
                     type="button"
@@ -438,7 +427,7 @@ export default function WorkShowcase({ onProject }) {
                 <span />
               </span>
               <span className="work-count">
-                {pad(active + 1)} / {pad(WORK.length)}
+                {pad(active + 1)} / {pad(list.length)}
               </span>
             </div>
           </nav>
