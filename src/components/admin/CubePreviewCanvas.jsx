@@ -224,7 +224,8 @@ export default function CubePreviewCanvas({ dieFaceSpecs, cubeConfig, darkBg = f
       const big = { ...DEFAULT_CUBE_CONFIG.bigCube, ...(cfg.bigCube || {}) };
       const small = { ...DEFAULT_CUBE_CONFIG.smallCubes, ...(cfg.smallCubes || {}) };
       const form = previewForm(small, configRef.current.previewFormation);
-      const movement = big.movement && big.movement !== "auto" ? big.movement : DIE_ROLE[form] || "tumble";
+      // Same as the live site: the die moves in its animation's own style
+      const movement = DIE_ROLE[form] || "tumble";
 
       const smallSpeed = Number(small.speed ?? 1);
       const bigSpeed = Number(big.speed ?? 1);
@@ -254,6 +255,15 @@ export default function CubePreviewCanvas({ dieFaceSpecs, cubeConfig, darkBg = f
         mainDie.rotation.y += dt * 0.8 * bigSpeed;
         mainDie.rotation.x += dt * 0.48 * bigSpeed;
         mainDie.rotation.z = 0.28 * Math.sin(now * 0.0012 * Math.max(0.25, bigSpeed));
+      } else if (movement === "twister") {
+        mainDie.position.y = 0;
+        const spin = now * 0.0024 * Math.max(0.25, bigSpeed);
+        targetEuler.set(0.32 * Math.cos(spin * 0.45), spin, 0.32 * Math.sin(spin * 0.45), "YXZ");
+        mainDie.quaternion.setFromEuler(targetEuler);
+      } else if (movement === "surf") {
+        const swell = now * 0.0011 * Math.max(0.25, bigSpeed);
+        mainDie.position.y = Math.sin(swell * 1.25) * 0.2;
+        mainDie.rotation.set(0.24 * Math.sin(swell * 0.8 + 1.1), swell * 0.7, 0.3 * Math.sin(swell));
       } else if (movement === "click") {
         const qStep = Math.floor(now * 0.0008 * Math.max(0.2, bigSpeed)) * (Math.PI / 2);
         targetEuler.set(0.35 + dragOffset.x, qStep + dragOffset.y, 0);

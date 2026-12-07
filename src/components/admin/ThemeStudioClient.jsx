@@ -607,22 +607,13 @@ export default function ThemeStudioClient({ initialTheme }) {
 
                   <div className="adm-grid-2" style={{ gap: 12 }}>
                     <div className="adm-field">
-                      <label className="adm-label">Movement Style</label>
-                      <select
-                        className="adm-select"
-                        value={bigCube.movement}
-                        onChange={(e) => updateCubeSection("bigCube", { movement: e.target.value })}
-                      >
-                        <option value="auto">Auto (matches the small-cube animation)</option>
-                        <option value="tumble">Free 3D Tumble &amp; Roll</option>
-                        <option value="click">Mechanical Quarter-Turn Clicks</option>
-                        <option value="spindle">Vertical Axis Spindle</option>
-                        <option value="planet">Tilted Planetary Orbit</option>
-                        <option value="float">Gentle Floating Hover</option>
-                        <option value="static-face">Steady Face Presentation</option>
-                        <option value="bounce">Elastic Bounce &amp; Micro-Tilt</option>
-                        <option value="orbit-tilt">Dual-Axis Gyroscope Orbit</option>
-                      </select>
+                      <span className="adm-label">How the big cube moves</span>
+                      <p className="adm-hint" style={{ margin: 0 }}>
+                        It matches each animation: tumbles in Dice Rail, turns like a Rubik&apos;s cube in Voxel
+                        Matrix, spins upright in DNA Helix, tilts like a planet in Saturn Rings, twists like a tornado
+                        core in Cyber Vortex, orbits like a gyroscope in Constellation, rides the wave in Ribbon Wave
+                        and pulses in Pulse Crown.
+                      </p>
                     </div>
 
                     <div className="adm-field">

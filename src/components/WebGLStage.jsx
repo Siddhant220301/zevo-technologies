@@ -464,9 +464,9 @@ export default function WebGLStage({
       grid: { extent: { w: 6.9, h: 6.4 }, dieScale: 0.78, cubeScale: 1.4, float: 0, aligned: true, die: "click", place: placeVoxel },
       helix: { extent: { w: 5.1, h: 8.4 }, dieScale: 0.74, cubeScale: 0.85, float: 0.2, aligned: true, die: "spindle", place: placeHelix },
       saturn: { extent: { w: 8.7, h: 5.0 }, dieScale: 1, cubeScale: 0.8, float: 0.15, aligned: true, die: "planet", place: placeRing },
-      vortex: { extent: { w: 7.4, h: 6.4 }, dieScale: 0.9, cubeScale: 0.9, float: 0.2, aligned: true, die: "spindle", place: placeVortex },
+      vortex: { extent: { w: 7.4, h: 6.4 }, dieScale: 0.9, cubeScale: 0.9, float: 0.2, aligned: true, die: "twister", place: placeVortex },
       constellation: { extent: { w: 8.4, h: 6.8 }, dieScale: 0.92, cubeScale: 0.86, float: 0.35, aligned: true, die: "orbit-tilt", place: placeConstellation },
-      wave: { extent: { w: 8.4, h: 5.4 }, dieScale: 0.94, cubeScale: 0.88, float: 0.25, aligned: true, die: "planet", place: placeWave },
+      wave: { extent: { w: 8.4, h: 5.4 }, dieScale: 0.94, cubeScale: 0.88, float: 0.25, aligned: true, die: "surf", place: placeWave },
       burst: { extent: { w: 8.6, h: 5.8 }, dieScale: 0.92, cubeScale: 0.88, float: 0.15, aligned: true, die: "bounce", place: placeBurst },
     };
 
@@ -476,8 +476,9 @@ export default function WebGLStage({
       pickVisitFormation(smallCfg.rotation);
     const formationKey = FORMATIONS[visitFormation] ? visitFormation : "dice";
     const formation = FORMATIONS[formationKey];
-    const effectiveDieMovement =
-      bigCfg.movement && bigCfg.movement !== "auto" ? bigCfg.movement : formation.die;
+    // The big die always moves in its animation's own style (the voxel matrix
+    // turns like a Rubik's cube, Saturn tilts like a planet, and so on)
+    const effectiveDieMovement = formation.die;
 
     const scratchPos = new THREE.Vector3();
     const scratchVec = new THREE.Vector3();
@@ -855,10 +856,10 @@ export default function WebGLStage({
         scratchEuler.set(0.5, Math.PI / 4 + Math.round(turns * 2) * (Math.PI / 2), 0, "XYZ");
         targetGroupQuat.setFromEuler(scratchEuler);
         follow = 0.16;
-      } else if (effectiveDieMovement === "spindle") {
+      } else if (effectiveDieMovement === "spindle" || effectiveDieMovement === "twister") {
         scratchEuler.set(0.12, turns * 3.0, 0.22 * Math.sin(turns * 1.4), "ZXY");
         targetGroupQuat.setFromEuler(scratchEuler);
-      } else if (effectiveDieMovement === "planet") {
+      } else if (effectiveDieMovement === "planet" || effectiveDieMovement === "surf") {
         const tilt = 0.44 + 0.13 * Math.sin(turns * 1.2);
         const wobble = motionTime * 0.22;
         targetGroupQuat
@@ -1071,6 +1072,21 @@ export default function WebGLStage({
         modeQuat
           .setFromAxisAngle(X_AXIS, Math.sin(now * 0.0014) * 0.35)
           .multiply(scratchQuatC.setFromAxisAngle(Y_AXIS, spindleAngle * 0.65));
+      } else if (effectiveDieMovement === "twister") {
+        // Tornado core: a fast upright spin whose axis circles in a cone
+        const coneTilt = 0.32 + 0.1 * energy;
+        modeQuat
+          .setFromAxisAngle(Y_AXIS, planetAngle * 2.2)
+          .multiply(scratchQuatC.setFromAxisAngle(X_AXIS, coneTilt))
+          .multiply(scratchQuatD.setFromAxisAngle(Y_AXIS, spindleAngle * 1.8));
+      } else if (effectiveDieMovement === "surf") {
+        // Riding the ribbon: rolls and pitches with the wave and bobs on it
+        const swell = now * 0.0011 * Math.max(0.25, bigSpeed);
+        mainDie.position.y = Math.sin(swell * 1.25) * 0.22;
+        modeQuat
+          .setFromAxisAngle(Z_AXIS, 0.3 * Math.sin(swell))
+          .multiply(scratchQuatC.setFromAxisAngle(X_AXIS, 0.24 * Math.sin(swell * 0.8 + 1.1)))
+          .multiply(scratchQuatD.setFromAxisAngle(Y_AXIS, planetAngle * 0.7));
       } else if (effectiveDieMovement === "orbit-tilt") {
         modeQuat
           .setFromAxisAngle(Z_AXIS, 0.28 * Math.sin(now * 0.001 * Math.max(0.25, bigSpeed)))

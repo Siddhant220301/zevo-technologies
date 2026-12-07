@@ -13,9 +13,9 @@ export const FORMATIONS = [
   { id: "grid", label: "Voxel Matrix", hint: "Cubes lock into a 3×3 puzzle that keeps twisting.", die: "click" },
   { id: "helix", label: "DNA Helix", hint: "Two strands of cubes spiral up around the die.", die: "spindle" },
   { id: "saturn", label: "Saturn Rings", hint: "Flat rings of cubes orbit the die like a planet.", die: "planet" },
-  { id: "vortex", label: "Cyber Vortex", hint: "A tornado of cubes spirals up and outwards.", die: "spindle" },
+  { id: "vortex", label: "Cyber Vortex", hint: "A tornado of cubes spirals up and outwards.", die: "twister" },
   { id: "constellation", label: "Constellation", hint: "Cubes spread over a slowly turning sphere.", die: "orbit-tilt" },
-  { id: "wave", label: "Ribbon Wave", hint: "A rippling ring of cubes rises and falls.", die: "planet" },
+  { id: "wave", label: "Ribbon Wave", hint: "A rippling ring of cubes rises and falls.", die: "surf" },
   { id: "burst", label: "Pulse Crown", hint: "Two crowns of cubes pulse in and out.", die: "bounce" },
 ];
 
