@@ -283,6 +283,18 @@ export default function ThemeStudioClient({ initialTheme }) {
     });
   };
 
+  // Cube count for one animation; an empty box means "use the main count"
+  const setFormationCount = (id, raw) => {
+    const counts = { ...(smallCubes.counts || {}) };
+    if (raw === "") {
+      delete counts[id];
+    } else {
+      counts[id] = Math.max(0, Math.min(50, Math.round(Number(raw) || 0)));
+    }
+    updateCubeSection("smallCubes", { counts });
+    setPreviewFormation(id);
+  };
+
   // Switch one animation in or out of the per-visit rotation (one always stays on)
   const toggleRotation = (id) => {
     const next = new Set(rotation);
@@ -827,7 +839,7 @@ export default function ThemeStudioClient({ initialTheme }) {
 
                   <div className="adm-grid-2">
                     <SliderRow
-                      label="Small Cube Count (Max 50)"
+                      label="Small Cube Count (all animations, max 50)"
                       value={smallCubes.count}
                       min={0}
                       max={50}
@@ -906,8 +918,9 @@ export default function ThemeStudioClient({ initialTheme }) {
                   </div>
                   <p className="adm-hint">
                     Each visit shows the next animation that is switched on here, so every refresh brings a different
-                    one. Want just one animation? Leave only that one on. At least one always stays on. Press Preview
-                    to watch one in the live preview.
+                    one. Want just one animation? Leave only that one on. At least one always stays on. Set
+                    &ldquo;Cubes&rdquo; to give an animation its own number of small cubes (empty uses the count
+                    above). Press Preview to watch one in the live preview.
                   </p>
 
                   <ul className="adm-formation-list">
@@ -933,6 +946,20 @@ export default function ThemeStudioClient({ initialTheme }) {
                               </span>
                               <span className="adm-formation-hint">{f.hint}</span>
                             </span>
+                          </label>
+                          <label className="adm-formation-count" title="Small cubes in this animation (empty = the count above)">
+                            <span>Cubes</span>
+                            <input
+                              type="number"
+                              min={0}
+                              max={50}
+                              inputMode="numeric"
+                              className="adm-input"
+                              placeholder={String(smallCubes.count ?? 26)}
+                              value={smallCubes.counts?.[f.id] ?? ""}
+                              aria-label={`Number of small cubes in ${f.label}`}
+                              onChange={(e) => setFormationCount(f.id, e.target.value)}
+                            />
                           </label>
                           <button
                             type="button"

@@ -162,7 +162,9 @@ export default function CubePreviewCanvas({ dieFaceSpecs, cubeConfig, darkBg = f
 
       if (smallTexCache) smallTexCache.disposeAll();
       smallTexCache = createSmallCubeTextureCache(palette, Boolean(small.showTextOnCubes), {});
-      const count = small.visible ? Math.min(50, Math.max(0, Math.round(small.count ?? 26))) : 0;
+      const perAnimation = small.counts?.[previewForm(small, configRef.current.previewFormation)];
+      const baseCount = Number.isFinite(perAnimation) ? perAnimation : small.count ?? 26;
+      const count = small.visible ? Math.min(50, Math.max(0, Math.round(baseCount))) : 0;
 
       for (let i = 0; i < subCubes.length; i += 1) {
         const mesh = subCubes[i];
@@ -273,7 +275,8 @@ export default function CubePreviewCanvas({ dieFaceSpecs, cubeConfig, darkBg = f
       const smallScale = Number(small.scale ?? 1);
       const floatMult = Number(small.floatIntensity ?? 1);
       const spinMult = Number(small.spinSpeed ?? 1);
-      const activeCount = Math.max(1, Math.min(50, Math.round(small.count ?? 26)));
+      const formCount = small.counts?.[form];
+      const activeCount = Math.max(1, Math.min(50, Math.round(Number.isFinite(formCount) ? formCount : small.count ?? 26)));
 
       for (let i = 0; i < subCubes.length; i += 1) {
         const cube = subCubes[i];

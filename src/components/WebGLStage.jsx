@@ -230,8 +230,10 @@ export default function WebGLStage({
     mainCage.visible = cageOpacityBase > 0.01;
     mainDie.add(mainCage);
 
+    // This visit's animation may have its own cube count (Admin → Theme → Small Cubes)
+    const visitCount = smallCfg.counts?.[pickVisitFormation(smallCfg.rotation)];
     const activeCubeCount = smallCfg.visible
-      ? clamp(Math.round(smallCfg.count ?? DEFAULT_CUBE_COUNT), 0, CUBE_COUNT)
+      ? clamp(Math.round(Number.isFinite(visitCount) ? visitCount : smallCfg.count ?? DEFAULT_CUBE_COUNT), 0, CUBE_COUNT)
       : 0;
     const palette = smallCfg.palette;
     const smallTexCache = createSmallCubeTextureCache(palette, Boolean(smallCfg.showTextOnCubes), fontConfig);

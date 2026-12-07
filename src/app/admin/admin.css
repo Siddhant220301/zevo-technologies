@@ -964,6 +964,22 @@
   color: var(--adm-text-muted);
 }
 
+.adm-formation-count {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--adm-text-muted);
+}
+
+.adm-formation-count .adm-input {
+  width: 62px;
+  padding: 6px 8px;
+  text-align: center;
+}
+
 .adm-rotation-paused {
   display: flex;
   align-items: center;

@@ -226,6 +226,11 @@ export const CubeConfigSchema = z
           .max(24)
           .default([...DEFAULT_ROTATION])
           .transform(normalizeRotation),
+        // Optional cube count per animation, e.g. { saturn: 50, helix: 20 }
+        counts: z
+          .record(z.string().trim().max(32), z.number().int().min(0).max(50))
+          .default({})
+          .transform((map) => Object.fromEntries(Object.entries(map).filter(([id]) => FORMATION_IDS.includes(id)))),
         speed: z.number().min(0).max(4).default(1),
         spinSpeed: z.number().min(0).max(4).default(1),
         floatIntensity: z.number().min(0).max(2.5).default(1),
