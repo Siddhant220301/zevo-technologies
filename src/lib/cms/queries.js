@@ -62,6 +62,7 @@ function mergeCubeConfig(raw) {
           : def.smallCubes.palette,
     },
     performance: { ...def.performance, ...(raw.performance || {}) },
+    layout: { ...(def.layout || {}), ...(raw.layout || {}) },
   };
 }
 

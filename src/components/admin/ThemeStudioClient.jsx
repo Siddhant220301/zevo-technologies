@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Eye,
   Moon,
+  MoveHorizontal,
   RotateCcw,
   Save,
   Sparkles,
@@ -120,6 +121,45 @@ const SMALL_CUBE_PRESETS = [
     ],
   },
 ];
+
+// Page spacing controls (Theme → Spacing). Empty = the site's built-in value.
+const SPACING_FIELDS = [
+  { key: "sidePadding", label: "Space at the left and right edges (computer)", min: 0, max: 240, step: 4, base: 44 },
+  { key: "sidePaddingMobile", label: "Space at the left and right edges (phone)", min: 8, max: 48, step: 2, base: 24 },
+  { key: "maxWidth", label: "Widest the content may get", min: 960, max: 2400, step: 20, base: 1460 },
+  { key: "sectionSpace", label: "Space between sections (computer)", min: 24, max: 240, step: 4, base: 130 },
+  { key: "sectionSpaceMobile", label: "Space between sections (phone)", min: 24, max: 160, step: 4, base: 90 },
+];
+
+function SpacingRow({ field, value, onChange }) {
+  const isSet = Number.isFinite(value);
+  const shown = isSet ? value : field.base;
+  return (
+    <div className="adm-field">
+      <div className="adm-row" style={{ justifyContent: "space-between" }}>
+        <label className="adm-label">{field.label}</label>
+        <span className="adm-row" style={{ gap: 8 }}>
+          <code style={{ fontSize: 12, fontWeight: 700, color: "var(--adm-primary)" }}>
+            {shown}px{isSet ? "" : " (built-in)"}
+          </code>
+          {isSet && (
+            <button type="button" className="adm-btn adm-btn-sm" onClick={() => onChange(null)}>
+              Use built-in
+            </button>
+          )}
+        </span>
+      </div>
+      <input
+        type="range"
+        min={field.min}
+        max={field.max}
+        step={field.step}
+        value={shown}
+        onChange={(e) => onChange(Number(e.target.value))}
+      />
+    </div>
+  );
+}
 
 function SliderRow({ label, value, min, max, step, suffix = "", onChange }) {
   return (
@@ -396,6 +436,10 @@ export default function ThemeStudioClient({ initialTheme }) {
             <Boxes size={13} style={{ display: "inline", marginRight: 5 }} />
             Small Cubes &amp; Optimization
           </button>
+          <button type="button" className={tab === "spacing" ? "is-active" : ""} onClick={() => setTab("spacing")}>
+            <MoveHorizontal size={13} style={{ display: "inline", marginRight: 5 }} />
+            Spacing
+          </button>
         </div>
 
         <div className="adm-row">
@@ -565,6 +609,34 @@ export default function ThemeStudioClient({ initialTheme }) {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {tab === "spacing" && (
+        <div className="adm-card adm-stack" style={{ gap: 16, maxWidth: 760 }}>
+          <div className="adm-row" style={{ justifyContent: "space-between" }}>
+            <h2 className="adm-card-title">Page spacing</h2>
+            <button
+              type="button"
+              className="adm-btn adm-btn-sm"
+              onClick={() => updateCubeSection("layout", Object.fromEntries(SPACING_FIELDS.map((f) => [f.key, null])))}
+            >
+              <RotateCcw size={13} />
+              <span>All built-in</span>
+            </button>
+          </div>
+          <p className="adm-hint" style={{ margin: 0 }}>
+            Make the empty space at the sides of every section and between sections bigger or smaller. Press Save
+            &amp; Publish, then reload the website to see it. &ldquo;Built-in&rdquo; is the site&apos;s own spacing.
+          </p>
+          {SPACING_FIELDS.map((field) => (
+            <SpacingRow
+              key={field.key}
+              field={field}
+              value={cubeCfg.layout?.[field.key]}
+              onChange={(v) => updateCubeSection("layout", { [field.key]: v })}
+            />
+          ))}
         </div>
       )}
 

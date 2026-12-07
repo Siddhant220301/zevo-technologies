@@ -159,6 +159,35 @@ function serializeVars(varMap) {
     .join("\n");
 }
 
+// Page spacing from Admin → Theme → Spacing. Only values that were set are
+// written; anything left empty keeps the site's built-in spacing.
+const px = (value, min, max) => {
+  const n = Number(value);
+  return Number.isFinite(n) && value !== null && value !== "" ? `${Math.round(Math.min(max, Math.max(min, n)))}px` : null;
+};
+
+export function buildSpacingCss(layout) {
+  if (!layout || typeof layout !== "object") return "";
+  const side = px(layout.sidePadding, 0, 240);
+  const sideMobile = px(layout.sidePaddingMobile, 8, 48);
+  const width = px(layout.maxWidth, 960, 2400);
+  const gap = px(layout.sectionSpace, 24, 240);
+  const gapMobile = px(layout.sectionSpaceMobile, 24, 160);
+  const rules = [];
+  if (side) {
+    rules.push(`@media (min-width: 1025px) { .content-grid, .top-rail, footer { padding-left: ${side} !important; padding-right: ${side} !important; } }`);
+  }
+  if (sideMobile) {
+    rules.push(`@media (max-width: 1024px) { .content-grid, .top-rail, footer { padding-left: ${sideMobile} !important; padding-right: ${sideMobile} !important; } }`);
+  }
+  if (width) rules.push(`.content-grid { max-width: ${width} !important; }`);
+  if (gap) rules.push(`@media (min-width: 769px) { .section-wrap { padding-top: ${gap} !important; padding-bottom: ${gap} !important; } }`);
+  if (gapMobile) {
+    rules.push(`@media (max-width: 768px) { .section-wrap { padding-top: ${gapMobile} !important; padding-bottom: ${gapMobile} !important; } }`);
+  }
+  return rules.join("\n");
+}
+
 export function buildThemeCss(themeConfig) {
   const lightTokens = themeConfig?.light_tokens || DEFAULT_LIGHT_TOKENS;
   const darkTokens = themeConfig?.dark_tokens || DEFAULT_DARK_TOKENS;
@@ -168,7 +197,8 @@ export function buildThemeCss(themeConfig) {
   const darkVars = tokensToCssVarMap(darkTokens, true);
   const lightVars = tokensToCssVarMap(lightTokens, false);
 
-  return `:root {\n${serializeVars(rootVars)}\n}\n\n:root.light-forced,\nhtml.light-forced,\nbody.light-forced {\n${serializeVars(lightVars)}\n}\n\n:root.dark-chapter,\nhtml.dark-chapter,\nbody.dark-chapter {\n${serializeVars(darkVars)}\n}`;
+  const spacing = buildSpacingCss(themeConfig?.cube_config?.layout);
+  return `${spacing ? `${spacing}\n\n` : ""}:root {\n${serializeVars(rootVars)}\n}\n\n:root.light-forced,\nhtml.light-forced,\nbody.light-forced {\n${serializeVars(lightVars)}\n}\n\n:root.dark-chapter,\nhtml.dark-chapter,\nbody.dark-chapter {\n${serializeVars(darkVars)}\n}`;
 }
 
 export const INTERPOLATED_OVERRIDE_KEYS = [

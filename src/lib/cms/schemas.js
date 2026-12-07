@@ -240,6 +240,16 @@ export const CubeConfigSchema = z
         palette: z.array(SmallCubePaletteItemSchema).min(1).max(6).default([]),
       })
       .default({}),
+    // Page spacing (Admin → Theme → Spacing); empty = the site's built-in spacing
+    layout: z
+      .object({
+        sidePadding: z.number().int().min(0).max(240).nullable().optional(),
+        sidePaddingMobile: z.number().int().min(8).max(48).nullable().optional(),
+        maxWidth: z.number().int().min(960).max(2400).nullable().optional(),
+        sectionSpace: z.number().int().min(24).max(240).nullable().optional(),
+        sectionSpaceMobile: z.number().int().min(24).max(160).nullable().optional(),
+      })
+      .default({}),
     performance: z
       .object({
         qualityPreset: z.enum(["auto", "ultra", "balanced", "eco"]).default("auto"),
