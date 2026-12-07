@@ -469,9 +469,9 @@ export default function WebGLStage({
     };
 
     const visitFormation =
-      smallCfg.formation && smallCfg.formation !== "auto"
-        ? smallCfg.formation
-        : pickVisitFormation(smallCfg.rotation);
+      // Always the per-visit rotation (Admin → Theme → Small Cubes); a single
+      // animation means only that one is ticked there
+      pickVisitFormation(smallCfg.rotation);
     const formationKey = FORMATIONS[visitFormation] ? visitFormation : "dice";
     const formation = FORMATIONS[formationKey];
     const effectiveDieMovement =

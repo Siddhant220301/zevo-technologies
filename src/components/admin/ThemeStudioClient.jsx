@@ -163,8 +163,7 @@ export default function ThemeStudioClient({ initialTheme }) {
   const smallCubes = cubeCfg.smallCubes || DEFAULT_CUBE_CONFIG.smallCubes;
   const performance = cubeCfg.performance || DEFAULT_CUBE_CONFIG.performance;
   const rotation = normalizeRotation(smallCubes.rotation);
-  const fixedFormation = smallCubes.formation && smallCubes.formation !== "auto" ? smallCubes.formation : null;
-  const shownFormation = previewFormation || fixedFormation || rotation[0];
+  const shownFormation = previewFormation || rotation[0];
 
   const updateCubeSection = (sectionKey, patch) => {
     setTheme((prev) => ({
@@ -256,25 +255,31 @@ export default function ThemeStudioClient({ initialTheme }) {
     setToast({ kind: "ok", text: "Cube settings set back to the defaults. Press Save & Publish to put them live." });
   };
 
+  // A preset sets sizes and speeds; its animation joins the rotation (it never
+  // replaces it) and plays in the preview
   const applyCubePreset = (preset) => {
+    const presetFormation = preset.smallCubes.formation !== "auto" ? preset.smallCubes.formation : null;
     setTheme((prev) => {
       const cfg = prev.cube_config || DEFAULT_CUBE_CONFIG;
+      const prevRotation = normalizeRotation(cfg.smallCubes?.rotation);
+      const nextRotation = presetFormation
+        ? FORMATIONS.map((f) => f.id).filter((id) => id === presetFormation || prevRotation.includes(id))
+        : prevRotation;
       return {
         ...prev,
         cube_config: {
           ...cfg,
-          bigCube: { ...cfg.bigCube, ...preset.bigCube },
-          smallCubes: { ...cfg.smallCubes, ...preset.smallCubes },
+          bigCube: { ...cfg.bigCube, ...preset.bigCube, movement: "auto" },
+          smallCubes: { ...cfg.smallCubes, ...preset.smallCubes, formation: "auto", rotation: nextRotation },
         },
       };
     });
-    setPreviewFormation(null);
-    const fixed = preset.smallCubes.formation && preset.smallCubes.formation !== "auto";
+    setPreviewFormation(presetFormation);
     setToast({
       kind: "ok",
-      text: fixed
-        ? `Applied "${preset.label}": every visit will show ${formationLabel(preset.smallCubes.formation)} (the rotation is paused). Click Save & Publish to go live.`
-        : `Applied "${preset.label}". Click Save & Publish to go live.`,
+      text: presetFormation
+        ? `Applied "${preset.label}". ${formationLabel(presetFormation)} is in the rotation and playing in the preview. Press Save & Publish to go live.`
+        : `Applied "${preset.label}". Press Save & Publish to go live.`,
     });
   };
 
@@ -821,28 +826,6 @@ export default function ThemeStudioClient({ initialTheme }) {
                   </div>
 
                   <div className="adm-grid-2">
-                    <div className="adm-field">
-                      <label className="adm-label" htmlFor="small-cube-formation">
-                        Which animation visitors see
-                      </label>
-                      <select
-                        id="small-cube-formation"
-                        className="adm-select"
-                        value={smallCubes.formation}
-                        onChange={(e) => {
-                          setPreviewFormation(null);
-                          updateCubeSection("smallCubes", { formation: e.target.value });
-                        }}
-                      >
-                        <option value="auto">A new one on every visit (uses the rotation below)</option>
-                        {FORMATIONS.map((f, i) => (
-                          <option key={f.id} value={f.id}>
-                            Always {String(i + 1).padStart(2, "0")} · {f.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
                     <SliderRow
                       label="Small Cube Count (Max 50)"
                       value={smallCubes.count}
@@ -923,28 +906,9 @@ export default function ThemeStudioClient({ initialTheme }) {
                   </div>
                   <p className="adm-hint">
                     Each visit shows the next animation that is switched on here, so every refresh brings a different
-                    one. Switch off any you don&apos;t want visitors to see; at least one always stays on. Press Preview
+                    one. Want just one animation? Leave only that one on. At least one always stays on. Press Preview
                     to watch one in the live preview.
                   </p>
-
-                  {fixedFormation && (
-                    <div className="adm-toast adm-toast--info adm-rotation-paused" role="status">
-                      <span>
-                        The rotation is paused: every visit shows <strong>{formationLabel(fixedFormation)}</strong>,
-                        because &ldquo;Which animation visitors see&rdquo; is set to one animation.
-                      </span>
-                      <button
-                        type="button"
-                        className="adm-btn adm-btn-sm"
-                        onClick={() => {
-                          setPreviewFormation(null);
-                          updateCubeSection("smallCubes", { formation: "auto" });
-                        }}
-                      >
-                        Use the rotation
-                      </button>
-                    </div>
-                  )}
 
                   <ul className="adm-formation-list">
                     {FORMATIONS.map((f, i) => {
@@ -1149,11 +1113,7 @@ export default function ThemeStudioClient({ initialTheme }) {
               </p>
               <p className="adm-preview-now">
                 Showing: <strong>{formationLabel(shownFormation)}</strong>
-                {previewFormation
-                  ? " (preview only)"
-                  : fixedFormation
-                    ? " (shown on every visit)"
-                    : " (first in the rotation)"}
+                {previewFormation ? " (preview)" : " (first in the rotation)"}
               </p>
               <CubePreviewCanvas
                 dieFaceSpecs={theme.die_face_colors}

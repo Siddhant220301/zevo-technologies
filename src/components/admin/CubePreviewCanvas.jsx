@@ -29,11 +29,10 @@ const PATTERN_13 = [0, 1, 2, 3, 0, 4, 1, 0, 2, 3, 5, 1, 0];
 // The big die's own movement for each animation when "Movement Style" is Auto
 const DIE_ROLE = Object.fromEntries(FORMATIONS.map((f) => [f.id, f.die]));
 
-// Which animation the preview shows: the one being previewed, the fixed one,
-// or (Auto) the first one switched on in the rotation
+// Which animation the preview shows: the one being previewed, otherwise the
+// first one switched on in the rotation
 function previewForm(small, override) {
   if (override && FORMATION_IDS.includes(override)) return override;
-  if (small.formation && small.formation !== "auto") return small.formation;
   return normalizeRotation(small.rotation)[0];
 }
 

@@ -127,10 +127,9 @@ The easiest way does both in one command.
 
 - Pictures you uploaded in local mode stay on your computer and are not copied.
   Upload them again in **Admin → Media Library**.
-- Your local theme currently shows **one animation on every visit (Cyber
-  Vortex)**. To have a different animation on every refresh instead, open
-  **Admin → Theme & Cubes → Small Cubes**, press **Use the rotation**, choose the
-  animations under **Animations in the rotation**, then **Save & Publish**.
+- The cube animation changes on every visit. Choose which ones take part in
+  **Admin → Theme & Cubes → Small Cubes → Animations in the rotation**, then
+  **Save & Publish**. For just one animation, leave only that one on.
 
 **Another way to make the login** (instead of step 1): in Supabase open
 **Authentication → Users → Add user → Create new user**, enter the email and
