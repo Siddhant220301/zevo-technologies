@@ -1,5 +1,5 @@
 import { FAQS } from "../faq.js";
-import { DEFAULT_ROTATION } from "../formation.js";
+import { DEFAULT_ROTATION, RECOMMENDED_COUNTS } from "../formation.js";
 import { NAV_LINKS } from "../nav.js";
 import { TEAM_PHOTO } from "../photos.js";
 import { REEL } from "../reel.js";
@@ -136,6 +136,8 @@ export const DEFAULT_CUBE_CONFIG = {
     formation: "auto",
     // Animations used when formation is "auto": one per visit, the next on every refresh
     rotation: [...DEFAULT_ROTATION],
+    // Cube count per animation (the best-looking number for each shape)
+    counts: { ...RECOMMENDED_COUNTS },
     speed: 1,
     spinSpeed: 1,
     floatIntensity: 1,

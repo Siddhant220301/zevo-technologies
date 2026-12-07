@@ -17,7 +17,7 @@ import { resetThemeConfigAction, updateThemeConfigAction } from "@/app/admin/act
 import CubePreviewCanvas from "@/components/admin/CubePreviewCanvas";
 import { DEFAULT_CUBE_CONFIG, DEFAULT_DIE_FACE_COLORS, DEFAULT_SMALL_CUBE_PALETTE } from "@/lib/cms/defaults";
 import { getContrastRatio } from "@/lib/cms/themeCss";
-import { FORMATIONS, formationLabel, normalizeRotation } from "@/lib/formation";
+import { FORMATIONS, RECOMMENDED_COUNTS, formationLabel, normalizeRotation } from "@/lib/formation";
 import { useUnsavedWarning } from "@/lib/useUnsavedWarning";
 
 // What Save & Publish stores; used to tell whether anything changed since
@@ -280,6 +280,38 @@ export default function ThemeStudioClient({ initialTheme }) {
       text: presetFormation
         ? `Applied "${preset.label}". ${formationLabel(presetFormation)} is in the rotation and playing in the preview. Press Save & Publish to go live.`
         : `Applied "${preset.label}". Press Save & Publish to go live.`,
+    });
+  };
+
+  // Best-looking settings for every animation: its own cube count, the big die
+  // moving in each animation's own style, normal speeds and sizes
+  const applyBestSettings = () => {
+    setTheme((prev) => {
+      const cfg = prev.cube_config || DEFAULT_CUBE_CONFIG;
+      return {
+        ...prev,
+        cube_config: {
+          ...cfg,
+          bigCube: { ...DEFAULT_CUBE_CONFIG.bigCube, ...cfg.bigCube, movement: "auto", speed: 1, scale: 1 },
+          smallCubes: {
+            ...DEFAULT_CUBE_CONFIG.smallCubes,
+            ...cfg.smallCubes,
+            formation: "auto",
+            count: 26,
+            counts: { ...RECOMMENDED_COUNTS },
+            speed: 1,
+            spinSpeed: 1,
+            floatIntensity: 1,
+            scale: 1,
+          },
+          performance: { ...DEFAULT_CUBE_CONFIG.performance, ...cfg.performance, qualityPreset: "auto" },
+        },
+      };
+    });
+    setPreviewFormation(null);
+    setToast({
+      kind: "ok",
+      text: "Applied the best settings to every animation (cube counts, motion, speed, quality). Press Save & Publish to go live.",
     });
   };
 
@@ -912,9 +944,15 @@ export default function ThemeStudioClient({ initialTheme }) {
                 <div className="adm-card adm-stack" style={{ gap: 12 }}>
                   <div className="adm-row" style={{ justifyContent: "space-between" }}>
                     <h2 className="adm-card-title">Animations in the rotation</h2>
-                    <span className="adm-hint">
-                      {rotation.length} of {FORMATIONS.length} on
-                    </span>
+                    <div className="adm-row" style={{ gap: 10 }}>
+                      <span className="adm-hint">
+                        {rotation.length} of {FORMATIONS.length} on
+                      </span>
+                      <button type="button" className="adm-btn adm-btn-sm adm-btn-primary" onClick={applyBestSettings}>
+                        <Sparkles size={13} />
+                        <span>Use the best settings</span>
+                      </button>
+                    </div>
                   </div>
                   <p className="adm-hint">
                     Each visit shows the next animation that is switched on here, so every refresh brings a different

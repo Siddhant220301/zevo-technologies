@@ -21,6 +21,20 @@ export const FORMATIONS = [
 
 export const FORMATION_IDS = FORMATIONS.map((f) => f.id);
 
+// The number of small cubes each animation looks best with: the original four
+// keep their tuned 26 (the voxel puzzle shell holds exactly 26); the sphere and
+// the tornado need more to read as shapes; the crown wants an even number.
+export const RECOMMENDED_COUNTS = {
+  dice: 26,
+  grid: 26,
+  helix: 26,
+  saturn: 26,
+  vortex: 42,
+  constellation: 40,
+  wave: 30,
+  burst: 32,
+};
+
 // On unless changed in the admin panel: the four original animations plus
 // Cyber Vortex. Constellation, Ribbon Wave and Pulse Crown can be switched on there.
 export const DEFAULT_ROTATION = ["dice", "grid", "helix", "saturn", "vortex"];
