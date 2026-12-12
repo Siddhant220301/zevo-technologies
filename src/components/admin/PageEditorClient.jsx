@@ -557,7 +557,7 @@ export default function PageEditorClient({
                 </div>
                 <div className="adm-grid-2">
                   <div className="adm-field">
-                    <label className="adm-label">3D Cube Choreography</label>
+                    <label className="adm-label">Phone motion</label>
                     <select
                       className="adm-select"
                       value={page.die_config?.layout || "home"}
@@ -573,7 +573,7 @@ export default function PageEditorClient({
                     </select>
                   </div>
                   <div className="adm-field">
-                    <label className="adm-label">Default Cube Face</label>
+                    <label className="adm-label">Starting phone app</label>
                     <select
                       className="adm-select"
                       value={page.die_config?.defaultFace ?? 0}
@@ -735,13 +735,13 @@ export default function PageEditorClient({
 
             <div className="adm-segment" style={{ width: "fit-content" }}>
               <button type="button" className={addSide === "left" ? "is-active" : ""} onClick={() => setAddSide("left")}>
-                Place on Left · Cube Right
+                Text left · phone right
               </button>
               <button type="button" className={addSide === "right" ? "is-active" : ""} onClick={() => setAddSide("right")}>
-                Place on Right · Cube Left
+                Text right · phone left
               </button>
               <button type="button" className={addSide === "full" ? "is-active" : ""} onClick={() => setAddSide("full")}>
-                Full Width · Hide Cube
+                Full width · no phone
               </button>
             </div>
 

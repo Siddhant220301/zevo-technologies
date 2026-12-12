@@ -697,7 +697,7 @@ export default function SectionFieldsEditor({
                         }}
                       >
                         {[0, 1, 2, 3, 4, 5].map((f) => (
-                          <option key={f} value={f}>Die Face 0{f + 1}</option>
+                          <option key={f} value={f}>Phone app 0{f + 1}</option>
                         ))}
                       </select>
                       <button
@@ -1978,7 +1978,7 @@ export default function SectionFieldsEditor({
                       addLabel="Add Point"
                     />
                     <div className="adm-field">
-                      <label className="adm-label">Roll 3D Cube to Face On Tab Click</label>
+                      <label className="adm-label">Switch the phone to this app when the tab is clicked</label>
                       <select
                         className="adm-select"
                         value={typeof tab.dieFace === "number" ? String(tab.dieFace) : ""}
@@ -2072,25 +2072,25 @@ export default function SectionFieldsEditor({
         />
       </div>
 
-      {/* Layout Side & 3D Cube Rail Control + Designer Freedom */}
+      {/* Layout side (the phone takes the other side) + designer freedom */}
       {section.section_type !== "marquee" && (
         <div className="adm-card adm-stack" style={{ padding: 12, gap: 10, background: "var(--adm-bg)" }}>
           <div className="adm-field">
-            <label className="adm-label">Layout Side (Moves 3D Cube Automatically)</label>
+            <label className="adm-label">Layout side (the phone takes the other side)</label>
             <div className="adm-segment" style={{ width: "100%", display: "grid", gridTemplateColumns: "1fr 1fr 1fr" }}>
               <button
                 type="button"
                 className={layout.contentSide !== "right" && layout.contentSide !== "full" ? "is-active" : ""}
                 onClick={() => setLayout({ contentSide: "left", dieRail: "right" })}
               >
-                Left · Cube R
+                Text left · phone right
               </button>
               <button
                 type="button"
                 className={layout.contentSide === "right" ? "is-active" : ""}
                 onClick={() => setLayout({ contentSide: "right", dieRail: "left" })}
               >
-                Right · Cube L
+                Text right · phone left
               </button>
               <button
                 type="button"
@@ -2129,7 +2129,7 @@ export default function SectionFieldsEditor({
           >
             <span className="adm-row" style={{ gap: 6 }}>
               <Sparkles size={13} color="var(--adm-primary)" />
-              Design, Animation &amp; Cube Focus
+              Design, animation &amp; phone
             </span>
             {designOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
           </button>
@@ -2241,7 +2241,7 @@ export default function SectionFieldsEditor({
               </div>
 
               <div className="adm-field">
-                <label className="adm-label" style={{ fontSize: 11.5 }}>Turn 3D Cube to Specific Face When Scrolled Here</label>
+                <label className="adm-label" style={{ fontSize: 11.5 }}>Phone app shown while this section is on screen</label>
                 <select
                   className="adm-select"
                   value={typeof layout.dieFace === "number" ? String(layout.dieFace) : ""}

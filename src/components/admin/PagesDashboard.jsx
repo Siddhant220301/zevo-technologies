@@ -404,7 +404,7 @@ export default function PagesDashboard({ initialPages = [] }) {
 
             <div className="adm-grid-3">
               <div className="adm-field">
-                <label className="adm-label">3D Cube Choreography</label>
+                <label className="adm-label">Phone motion</label>
                 <select className="adm-select" value={dieLayout} onChange={(e) => setDieLayout(e.target.value)}>
                   <option value="home">Full Showcase (Follows every section L/R)</option>
                   <option value="article">Focused Article Rail (Hero + alternating)</option>
@@ -412,7 +412,7 @@ export default function PagesDashboard({ initialPages = [] }) {
               </div>
 
               <div className="adm-field">
-                <label className="adm-label">Initial Cube Face</label>
+                <label className="adm-label">Starting phone app</label>
                 <select
                   className="adm-select"
                   value={defaultFace}

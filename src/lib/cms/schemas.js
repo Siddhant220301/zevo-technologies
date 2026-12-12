@@ -257,6 +257,19 @@ export const CubeConfigSchema = z
         pauseOffscreen: z.boolean().default(true),
       })
       .default({}),
+    // The 3D phone stage (Admin → Theme → Phone)
+    phone: z
+      .object({
+        finish: z.enum(["auto", "black", "natural"]).default("auto"),
+        hoverLean: z.enum(["off", "gentle", "normal"]).default("gentle"),
+        float: z.boolean().default(true),
+        contactDock: z.boolean().default(true),
+        showSwitcher: z.boolean().default(true),
+        cueText: z.string().trim().max(40).default("LIVE DEMO · TAP TO TRY"),
+        sectionApps: z.record(z.string().trim().max(40), z.number().int().min(0).max(5)).default({}),
+        appLabels: z.array(z.string().trim().max(10)).max(6).default([]),
+      })
+      .default({}),
   })
   .optional();
 

@@ -2,7 +2,8 @@
 
 import { useEffect, useRef } from "react";
 
-const CTA_SELECTOR = ".btn-action-primary, .btn-action-secondary, .whatsapp-quick-btn, .work-index";
+const CTA_SELECTOR =
+  ".btn-action-primary, .btn-action-secondary, .whatsapp-quick-btn, .work-index, .zevo-lead-pill, .zevo-phone-dock";
 
 const overlaps = (a, b) =>
   a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
@@ -44,7 +45,7 @@ export default function SectorReadout({ activeSector, defaultSector = "01 // CUS
 
   return (
     <div className="dice-telemetry-badge" id="diceReadout" ref={badgeRef}>
-      ON THE DIE: <strong>[{activeSector || defaultSector}]</strong> — DRAG IT TO SPIN
+      LIVE SCREEN: <strong>[{activeSector || defaultSector}]</strong> — TAP PHONE APPS
     </div>
   );
 }

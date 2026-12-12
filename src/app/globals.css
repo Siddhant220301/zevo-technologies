@@ -1112,9 +1112,9 @@ body.dark-chapter .btn-header-cta:hover {
 /* Active 3D Sector Telemetry Readout Pill */
 .dice-telemetry-badge {
   position: fixed;
-  bottom: 28px;
-  right: 44px;
-  z-index: 1000;
+  bottom: 24px;
+  left: 36px;
+  z-index: 940;
   font-family: var(--font-mono);
   font-size: 0.7rem;
   letter-spacing: 0.08em;
@@ -3176,8 +3176,14 @@ body.dark-chapter #theme-underlay {
   }
 
   .stage-slot--closing {
-    height: 300px;
-    margin-bottom: 12px;
+    display: none;
+  }
+
+  .stage-slot--closing:not(:empty) {
+    display: flex;
+    justify-content: center;
+    height: auto;
+    margin-bottom: 18px;
   }
 }
 

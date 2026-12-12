@@ -152,7 +152,7 @@ export default function AnalyticsDashboardClient({ summary }) {
           </div>
 
           <div className="adm-card adm-stack">
-            <h2 className="adm-card-title">3D Cube Face Engagement</h2>
+            <h2 className="adm-card-title">Phone App Engagement</h2>
             {(data.topCubeFaces || []).length === 0 ? (
               <div className="adm-hint">Tracks which service cube faces visitors roll to or click.</div>
             ) : (

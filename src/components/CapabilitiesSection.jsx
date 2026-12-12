@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useDieStage } from "@/components/cms/DieStageContext";
 import { sectionLayoutProps } from "@/lib/cms/sectionLayout";
 
 export default function CapabilitiesSection({
@@ -9,6 +10,7 @@ export default function CapabilitiesSection({
   layoutOptions = {},
   onSelectFace,
 }) {
+  const { rollToFace } = useDieStage();
   const [activeFace, setActiveFace] = useState(0);
   const activeRef = useRef(0);
   const listRef = useRef(null);
@@ -17,14 +19,16 @@ export default function CapabilitiesSection({
   const { attrs, headerClass } = sectionLayoutProps(sectionKey, layoutOptions, "right");
 
   const handleSnap = useCallback(
-    (faceIdx) => {
+    (faceIdx, fromUser = false) => {
       activeRef.current = faceIdx;
       setActiveFace(faceIdx);
       if (onSelectFace) {
         onSelectFace(faceIdx);
+      } else if (rollToFace) {
+        rollToFace(faceIdx, { fromUser, forceNotify: fromUser });
       }
     },
-    [onSelectFace]
+    [onSelectFace, rollToFace]
   );
 
   useEffect(() => {
@@ -65,9 +69,9 @@ export default function CapabilitiesSection({
             key={`${cap.slug}-${i}`}
             className={`cap-card-row tilt-card ${activeFace === cap.face ? "active-face" : ""}`}
             data-face={cap.face}
-            data-cursor={cap.cursor || `FACE 0${(cap.face ?? i) + 1}`}
-            onMouseEnter={() => handleSnap(cap.face ?? 0)}
-            onClick={() => handleSnap(cap.face ?? 0)}
+            data-cursor={cap.cursor && !String(cap.cursor).startsWith("FACE") ? cap.cursor : `APP 0${(cap.face ?? i) + 1}`}
+            onMouseEnter={() => handleSnap(cap.face ?? 0, false)}
+            onClick={() => handleSnap(cap.face ?? 0, true)}
           >
             <span className="cap-face-code">{cap.code}</span>
             <div className="cap-main-title">{cap.title}</div>

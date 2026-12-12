@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Smartphone } from "lucide-react";
 import MobileMenu from "@/components/MobileMenu";
 import SectionLink from "@/components/SectionLink";
 import ZevoLogo from "@/components/ZevoLogo";
@@ -127,10 +128,15 @@ export default function TopRail({ onRollDice, home = true, siteSettings = DEFAUL
               type="button"
               className="roll-dice-header-btn"
               id="rollDiceBtn"
-              data-cursor="ROLL"
+              data-cursor="SWITCH"
               onClick={handleRollClick}
             >
-              🎲 <span>{headerCfg.rollDieLabel || "ROLL DIE"}</span>
+              <Smartphone size={14} aria-hidden="true" />{" "}
+              <span>
+                {headerCfg.rollDieLabel && headerCfg.rollDieLabel !== "ROLL DIE"
+                  ? headerCfg.rollDieLabel
+                  : "SWITCH APP"}
+              </span>
             </button>
           )}
 

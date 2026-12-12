@@ -102,6 +102,10 @@ export default function DynamicPageView({
   const dieLayout = page.die_config?.layout === "home" ? "home" : "article";
   const defaultFace = typeof page.die_config?.defaultFace === "number" ? page.die_config.defaultFace : 0;
   const isHome = page.page_type === "home";
+  const isServiceDetail = page.page_type === "service_detail";
+  const isWorkDetail = page.page_type === "work_detail";
+  const workSlug = isWorkDetail ? page.entity_meta?.slug || page.slug.replace(/^\/work\//, "") : null;
+  const lockInitialContext = isServiceDetail || isWorkDetail;
   const hasContactSection = sections.some((s) => s.section_type === "contact");
   const actionHref = hasContactSection
     ? "#contact"
@@ -115,10 +119,13 @@ export default function DynamicPageView({
       {structuredData && <JsonLd data={structuredData} />}
       <DynamicPageShell
         siteSettings={siteSettings}
+        canSendFromSite={canSendFromSite}
         themeConfig={themeConfig}
         sectionThemes={sectionThemes}
         layout={dieLayout}
         face={defaultFace}
+        workSlug={workSlug}
+        lockInitialContext={lockInitialContext}
         showReadout={isHome}
         actionHref={actionHref}
         untilId={untilId}

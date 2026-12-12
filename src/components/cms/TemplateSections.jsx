@@ -45,8 +45,6 @@ export function ServiceHeroSection({ sectionKey, content = {}, layoutOptions = {
         </nav>
       )}
 
-      <div className="stage-slot stage-slot--hero" aria-hidden="true" />
-
       {content.tag && <span className="section-tag">{content.tag}</span>}
       <h1 className="section-title svc-title">
         {content.titleLead} {content.titleAccent && <em>{content.titleAccent}</em>}
@@ -77,6 +75,8 @@ export function ServiceHeroSection({ sectionKey, content = {}, layoutOptions = {
           ))}
         </div>
       )}
+
+      <div className="stage-slot stage-slot--hero" />
     </section>
   );
 }
@@ -109,8 +109,6 @@ export function WorkHeroSection({ sectionKey, content = {}, layoutOptions = {} }
           ))}
         </nav>
       )}
-
-      <div className="stage-slot stage-slot--hero" aria-hidden="true" />
 
       {content.tag && <span className="section-tag">{content.tag}</span>}
       <h1 className="section-title svc-title">
@@ -149,6 +147,8 @@ export function WorkHeroSection({ sectionKey, content = {}, layoutOptions = {} }
           </div>
         </figure>
       )}
+
+      <div className="stage-slot stage-slot--hero" />
     </section>
   );
 }
@@ -380,7 +380,7 @@ export function ServicesIndexListSection({ sectionKey, content = {}, layoutOptio
           ))}
         </nav>
       )}
-      <div className="stage-slot stage-slot--hero" aria-hidden="true" />
+      <div className="stage-slot stage-slot--hero" />
       {content.tag && <span className="section-tag">{content.tag}</span>}
       <h1 className="section-title svc-title">
         {content.titleLead} {content.titleAccent && <em>{content.titleAccent}</em>}
@@ -436,7 +436,7 @@ export function WorkIndexDeckSection({ sectionKey, content = {}, layoutOptions =
           ))}
         </nav>
       )}
-      <div className="stage-slot stage-slot--hero" aria-hidden="true" />
+      <div className="stage-slot stage-slot--hero" />
       {content.tag && <span className="section-tag">{content.tag}</span>}
       <h1 className="section-title svc-title">
         {content.titleLead} {content.titleAccent && <em>{content.titleAccent}</em>}

@@ -6,6 +6,7 @@ import {
 } from "@/lib/cms/defaults";
 import { createPublicSupabaseClient } from "@/lib/supabase/public";
 import { requireAdmin } from "@/lib/cms/auth";
+import { modernizeCopy } from "@/lib/cms/legacyCopy";
 import { readLocalCmsData } from "@/lib/cms/localStore";
 import {
   localCountNewEnquiries,
@@ -63,6 +64,7 @@ function mergeCubeConfig(raw) {
     },
     performance: { ...def.performance, ...(raw.performance || {}) },
     layout: { ...(def.layout || {}), ...(raw.layout || {}) },
+    phone: { ...(def.phone || {}), ...(raw.phone || {}) },
   };
 }
 
@@ -211,7 +213,7 @@ export async function getPublishedPageBySlug(rawSlug) {
       const sections = (local.page_sections || [])
         .filter((s) => s.page_id === page.id && s.is_visible)
         .sort((a, b) => (a.display_order || 0) - (b.display_order || 0));
-      return { ...page, sections };
+      return modernizeCopy({ ...page, sections });
     } catch {
       const fallback = buildDefaultSeedPages().find((p) => p.slug === slug);
       return fallback || null;
@@ -250,10 +252,10 @@ export async function getPublishedPageBySlug(rawSlug) {
       return fallback || { ...page, sections: [] };
     }
 
-    return {
+    return modernizeCopy({
       ...page,
       sections: sections || [],
-    };
+    });
   } catch {
     const fallback = buildDefaultSeedPages().find((p) => p.slug === slug);
     return fallback || null;
@@ -298,7 +300,7 @@ export async function getPageForPreview(rawSlug) {
     const sections = (local.page_sections || [])
       .filter((s) => s.page_id === page.id && s.is_visible)
       .sort((a, b) => (a.display_order || 0) - (b.display_order || 0));
-    return { ...page, sections };
+    return modernizeCopy({ ...page, sections });
   }
 
   const { supabase } = session;
@@ -316,7 +318,7 @@ export async function getPageForPreview(rawSlug) {
     .eq("is_visible", true)
     .order("display_order", { ascending: true });
 
-  return { ...page, sections: sections || [] };
+  return modernizeCopy({ ...page, sections: sections || [] });
 }
 
 // Admin data queries (always uncached and authenticated via RLS + requireAdmin)
@@ -355,8 +357,7 @@ export async function getAdminPageWithSections(pageId) {
       .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")))
       .slice(0, 30);
     return {
-      ...page,
-      sections,
+      ...modernizeCopy({ ...page, sections }),
       versions,
     };
   }
@@ -384,8 +385,7 @@ export async function getAdminPageWithSections(pageId) {
     .limit(30);
 
   return {
-    ...page,
-    sections: sections || [],
+    ...modernizeCopy({ ...page, sections: sections || [] }),
     versions: versions || [],
   };
 }

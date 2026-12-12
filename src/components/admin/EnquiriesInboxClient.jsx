@@ -885,7 +885,7 @@ export default function EnquiriesInboxClient({ initialEnquiries = [], initialSet
                         </span>
                       </div>
                       <div>
-                        <span className="adm-hint">Cube Faces Explored: </span>
+                        <span className="adm-hint">Phone apps explored: </span>
                         <span>
                           {Array.isArray(selected.journey?.facesClicked) && selected.journey.facesClicked.length
                             ? selected.journey.facesClicked.join(", ")

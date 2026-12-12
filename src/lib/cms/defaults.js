@@ -114,6 +114,27 @@ export const DEFAULT_SMALL_CUBE_PALETTE = [
   { id: "gold", name: "ACID GOLD", labelText: "06", color: "#D4FF00", emissive: "#D4FF00", finish: "ceramic", opacity: 1 },
 ];
 
+// The 3D phone stage (Admin → Theme → Phone). Stored inside cube_config, so
+// older saved themes keep working and no database change is needed.
+export const DEFAULT_PHONE_CONFIG = {
+  // auto = Space Black on light sections, Natural Titanium on dark ones
+  finish: "auto",
+  // How much the phone leans after the cursor: off | gentle | normal
+  hoverLean: "gentle",
+  // The slow idle float
+  float: true,
+  // On computers the phone holds the enquiry form in the contact section
+  contactDock: true,
+  // The 01–07 app switcher under the phone
+  showSwitcher: true,
+  // Shown in the Dynamic Island until the visitor first touches the phone
+  cueText: "LIVE DEMO · TAP TO TRY",
+  // Home page: which app a section shows, e.g. { faq: 5 } (empty = built-in)
+  sectionApps: {},
+  // Names in the app switcher, one per app (empty = built-in)
+  appLabels: [],
+};
+
 export const DEFAULT_CUBE_CONFIG = {
   bigCube: {
     visible: true,
@@ -151,6 +172,7 @@ export const DEFAULT_CUBE_CONFIG = {
     maxParticles: 300,
     pauseOffscreen: true,
   },
+  phone: DEFAULT_PHONE_CONFIG,
 };
 
 export const DEFAULT_THEME_CONFIG = {
@@ -189,7 +211,7 @@ export const DEFAULT_SITE_SETTINGS = {
   })),
   header_config: {
     showRollDie: true,
-    rollDieLabel: "ROLL DIE",
+    rollDieLabel: "SWITCH APP",
     ctaLabel: "CONTACT //",
     ctaHref: "#contact",
     logoTitle: SITE.name,
@@ -383,14 +405,14 @@ function buildHomeSections() {
         titleAccent: "build",
         titleTail: ".",
         subtext:
-          "Hover or tap a service to turn the die to its face. The arrow opens the full page, with examples of our work.",
+          "Hover or tap a service to switch the live app screen. The arrow opens the full page, with examples of our work.",
         items: [
-          { face: 0, slug: "custom-erp-software", code: "[01 // ERP]", title: "Custom ERP software", desc: "Stock, billing, GST invoices, staff and reports in one system made for your business.", cursor: "FACE 01" },
-          { face: 1, slug: "interactive-web-experiences", code: "[02 // WEBSITES]", title: "Websites & 3D experiences", desc: "Fast business websites in English and Hindi, and product showcases customers can turn and explore.", cursor: "FACE 02" },
-          { face: 2, slug: "whatsapp-workflow-automation", code: "[03 // WHATSAPP]", title: "WhatsApp & workflow automation", desc: "Order updates, reminders and daily reports that go out on WhatsApp without anyone typing them.", cursor: "FACE 03" },
-          { face: 3, slug: "motion-design", code: "[04 // FILMS]", title: "Product films & motion design", desc: "Short films and animations that show what your product does in seconds, for your website, ads or a launch.", cursor: "FACE 04" },
-          { face: 4, slug: "web-application-development", code: "[05 // WEB APPS]", title: "Web apps & SaaS", desc: "Portals, dashboards and complete online products, like our restaurant ordering and billing system.", cursor: "FACE 05" },
-          { face: 5, slug: "mobile-app-development", code: "[06 // MOBILE]", title: "Mobile apps", desc: "Apps for Android and iPhone, or installable web apps that run on any phone.", cursor: "FACE 06" },
+          { face: 0, slug: "custom-erp-software", code: "[01 // ERP]", title: "Custom ERP software", desc: "Stock, billing, GST invoices, staff and reports in one system made for your business.", cursor: "APP 01" },
+          { face: 1, slug: "interactive-web-experiences", code: "[02 // WEBSITES]", title: "Websites & 3D experiences", desc: "Fast business websites in English and Hindi, and product showcases customers can turn and explore.", cursor: "APP 02" },
+          { face: 2, slug: "whatsapp-workflow-automation", code: "[03 // WHATSAPP]", title: "WhatsApp & workflow automation", desc: "Order updates, reminders and daily reports that go out on WhatsApp without anyone typing them.", cursor: "APP 03" },
+          { face: 3, slug: "motion-design", code: "[04 // FILMS]", title: "Product films & motion design", desc: "Short films and animations that show what your product does in seconds, for your website, ads or a launch.", cursor: "APP 04" },
+          { face: 4, slug: "web-application-development", code: "[05 // WEB APPS]", title: "Web apps & SaaS", desc: "Portals, dashboards and complete online products, like our restaurant ordering and billing system.", cursor: "APP 05" },
+          { face: 5, slug: "mobile-app-development", code: "[06 // MOBILE]", title: "Mobile apps", desc: "Apps for Android and iPhone, or installable web apps that run on any phone.", cursor: "APP 06" },
         ],
       },
     },
@@ -1035,7 +1057,7 @@ export const SECTION_TEMPLATES = [
   {
     type: "capabilities",
     label: "Services List",
-    description: "Interactive rows linked to service pages and 3D die faces.",
+    description: "Interactive rows linked to service pages and live smartphone demo screens.",
     defaultContent: {
       tag: "// SERVICES",
       titleLead: "What we",
@@ -1043,7 +1065,7 @@ export const SECTION_TEMPLATES = [
       titleTail: ".",
       subtext: "Hover or tap any capability to explore.",
       items: [
-        { face: 0, slug: "custom-erp-software", code: "[01 // ERP]", title: "Custom ERP software", desc: "Stock, billing, GST invoices, staff and reports in one system.", cursor: "FACE 01" },
+        { face: 0, slug: "custom-erp-software", code: "[01 // ERP]", title: "Custom ERP software", desc: "Stock, billing, GST invoices, staff and reports in one system.", cursor: "APP 01" },
       ],
     },
   },

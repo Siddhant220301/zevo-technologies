@@ -79,7 +79,7 @@ export const SERVICES = [
     metaTitle: "Website Design & Interactive 3D Experiences",
     metaDescription:
       "Fast business websites in English and Hindi, and interactive 3D product showcases that run in the browser. See the hospital website we designed.",
-    lead: "We design and build fast business websites, from a hospital's site in English and Hindi to interactive 3D showcases like the die on our home page.",
+    lead: "We design and build fast business websites, from a hospital's site in English and Hindi to interactive 3D and live product showcases.",
     body: [
       "A website has one job: help the right visitor take the next step, whether that is booking an appointment, sending an enquiry or buying a product. We keep pages simple, quick and easy to read on a phone.",
       "When a product needs to be seen from every side, we go further: 3D viewers and configurators that run straight in the browser, with nothing to install.",
@@ -207,7 +207,7 @@ export const SERVICES = [
       },
       {
         title: "Website motion",
-        text: "Animation built straight into your website, like the die on our home page.",
+        text: "Animation built straight into your website, like the interactive device stage on our home page.",
       },
     ],
     fit: [

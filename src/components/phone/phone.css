@@ -1,0 +1,999 @@
+/* =========================================================================
+   UNIFIED GAPLESS SOLID-3D TITANIUM PHONE CHASSIS (NO WEBGL/DOM DESYNC)
+   Logical canvas 316×652 scaled smoothly by --phone-scale
+   ========================================================================= */
+
+.phone-stage-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.phone-stage-rig {
+  width: 332px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  pointer-events: none;
+  transform-origin: center center;
+}
+
+.phone-stage-rig.is-fixed {
+  position: fixed;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+
+.phone-inline-sizer {
+  width: 100%;
+  height: calc(722px * var(--phone-scale, 0.85));
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.phone-stage-rig.is-inline {
+  width: 332px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  transform-origin: top center;
+  transform: scale(var(--phone-scale, 0.85));
+  margin: 0 auto;
+}
+
+/* Untransformed Hover Hit Wrapper (zero edge-flatten flicker) */
+.phone-hit-zone {
+  position: relative;
+  width: 316px;
+  height: 652px;
+  perspective: 1900px;
+  perspective-origin: 50% 50%;
+  pointer-events: auto;
+  touch-action: pan-y;
+}
+
+.phone-hit-zone.is-traveling {
+  pointer-events: none;
+}
+
+.phone-hit-zone.is-grabbing,
+.phone-hit-zone.is-grabbing * {
+  user-select: none;
+}
+
+/* Dual-layer floor shadows shifting dynamically opposite tilt & float height */
+.phone-shadow-ambient,
+.phone-shadow-contact {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: -18px;
+  height: 46px;
+  border-radius: 50%;
+  pointer-events: none;
+  will-change: transform;
+  transition: opacity 0.35s ease;
+}
+
+.phone-shadow-ambient {
+  background: radial-gradient(ellipse at center, rgba(9, 10, 15, 0.25) 0%, rgba(9, 10, 15, 0.07) 55%, transparent 76%);
+  filter: blur(22px);
+}
+
+.phone-shadow-contact {
+  left: 36px;
+  right: 36px;
+  bottom: -8px;
+  height: 22px;
+  background: radial-gradient(ellipse at center, rgba(9, 10, 15, 0.38) 0%, transparent 72%);
+  filter: blur(9px);
+}
+
+.is-dark .phone-shadow-ambient {
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.78) 0%, rgba(30, 58, 255, 0.14) 56%, transparent 78%);
+}
+
+/* 3D Chassis Root */
+.phone-chassis {
+  position: relative;
+  width: 316px;
+  height: 652px;
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition: opacity 0.3s ease;
+}
+
+.phone-chassis.is-reduced {
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+}
+
+/* Titanium side: flat strips standing round the outline (built in
+   PhoneChassis), 32px deep like a Pro Max. ::before darkens a strip as it
+   turns from the light, ::after is the glint; both follow the phone's pose. */
+.phone-rim {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+.phone-rim-strip {
+  --shade: 0.3;
+  --glint: 0;
+  position: absolute;
+  height: 32px;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.phone-rim-strip::before,
+.phone-rim-strip::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.phone-rim-strip::before {
+  background: #050608;
+  opacity: var(--shade);
+}
+
+.phone-rim-strip::after {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.95) 48%, rgba(255, 255, 255, 0.2) 100%);
+  opacity: var(--glint);
+}
+
+/* Satin titanium across the depth: polished chamfer at the front and back
+   edges, brushed along the length */
+.is-obsidian-titanium .phone-rim-strip {
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0 0.6px, transparent 0.6px 2.2px),
+    linear-gradient(180deg, #17181c 0%, #9094a0 6%, #45484f 14%, #3b3e45 50%, #45484f 86%, #9094a0 94%, #17181c 100%);
+}
+
+.is-natural-titanium .phone-rim-strip {
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.18) 0 0.6px, transparent 0.6px 2.2px),
+    linear-gradient(180deg, #847f77 0%, #f8f6f1 6%, #c3beb4 14%, #bab5ab 50%, #c3beb4 86%, #f8f6f1 94%, #847f77 100%);
+}
+
+/* Antenna lines near the ends of the four straight sides */
+.is-obsidian-titanium .phone-rim-strip:not(.is-corner) {
+  background:
+    linear-gradient(90deg, transparent 24px, rgba(12, 12, 14, 0.8) 24px 26px, transparent 26px calc(100% - 26px), rgba(12, 12, 14, 0.8) calc(100% - 26px) calc(100% - 24px), transparent calc(100% - 24px)),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.035) 0 0.6px, transparent 0.6px 2.2px),
+    linear-gradient(180deg, #17181c 0%, #9094a0 6%, #45484f 14%, #3b3e45 50%, #45484f 86%, #9094a0 94%, #17181c 100%);
+}
+
+.is-natural-titanium .phone-rim-strip:not(.is-corner) {
+  background:
+    linear-gradient(90deg, transparent 24px, rgba(120, 115, 106, 0.85) 24px 26px, transparent 26px calc(100% - 26px), rgba(120, 115, 106, 0.85) calc(100% - 26px) calc(100% - 24px), transparent calc(100% - 24px)),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.18) 0 0.6px, transparent 0.6px 2.2px),
+    linear-gradient(180deg, #847f77 0%, #f8f6f1 6%, #c3beb4 14%, #bab5ab 50%, #c3beb4 86%, #f8f6f1 94%, #847f77 100%);
+}
+
+.phone-port-row {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+/* Bottom edge details: speaker holes, screws, USB-C port */
+
+.phone-speaker-grille {
+  width: 32px;
+  height: 4px;
+  background: radial-gradient(circle, #050608 0 1.25px, transparent 1.55px) 0 50% / 5.3px 4px repeat-x;
+}
+
+.phone-screw {
+  width: 3.4px;
+  height: 3.4px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #9a9ea8 0%, #3a3c43 75%);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.5);
+}
+
+.phone-usbc-port {
+  position: relative;
+  width: 30px;
+  height: 7px;
+  border-radius: 99px;
+  background: #040405;
+  box-shadow:
+    inset 0 1px 1.5px rgba(0, 0, 0, 0.9),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+    0 0 0 1px rgba(0, 0, 0, 0.3);
+}
+
+.phone-usbc-port::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  top: 50%;
+  height: 1.6px;
+  margin-top: -0.8px;
+  border-radius: 1px;
+  background: #1c1d21;
+}
+
+/* Back: matte frosted glass set in the titanium frame, a raised glossy glass
+   camera island (three ringed lenses in a triangle, flash, LiDAR, mic) and a
+   polished brand mark in the middle. Seen when the phone is turned around. */
+.phone-backplate {
+  position: absolute;
+  inset: 0;
+  border-radius: 46px;
+  transform: translateZ(-16px) rotateY(180deg);
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  pointer-events: none;
+}
+
+/* Fine grain so the glass reads as matte, not plastic */
+.phone-backplate::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  opacity: 0.06;
+}
+
+.is-obsidian-titanium .phone-backplate {
+  border: 3px solid transparent;
+  background:
+    radial-gradient(130% 70% at 28% 6%, rgba(255, 255, 255, 0.07), transparent 62%) padding-box,
+    linear-gradient(162deg, #2b2c31 0%, #1d1e22 46%, #25262b 100%) padding-box,
+    linear-gradient(150deg, #6d717b 0%, #2a2c32 30%, #8e929c 52%, #2a2c32 74%, #5e626c 100%) border-box;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+    inset 0 0 34px rgba(0, 0, 0, 0.5);
+}
+
+.is-natural-titanium .phone-backplate {
+  border: 3px solid transparent;
+  background:
+    radial-gradient(130% 70% at 28% 6%, rgba(255, 255, 255, 0.4), transparent 62%) padding-box,
+    linear-gradient(162deg, #dbd7ce 0%, #c5c0b6 50%, #d0cbc1 100%) padding-box,
+    linear-gradient(150deg, #f6f4ef 0%, #a29d93 30%, #ffffff 52%, #a29d93 74%, #e4e0d8 100%) border-box;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.55),
+    inset 0 0 28px rgba(9, 10, 15, 0.12);
+}
+
+/* Camera bump: a glass island standing 4.5px off the back (its sides are
+   stacked slices, so the thickness shows at an angle) carrying three lens
+   barrels that stand a further 8px, like a real Pro Max camera */
+.phone-camera-bump {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  width: 140px;
+  height: 146px;
+  transform-style: preserve-3d;
+}
+
+.phone-bump-slice {
+  position: absolute;
+  inset: 0;
+  border-radius: 36px;
+}
+
+/* Soft contact shadow where the bump meets the back glass */
+.phone-bump-slice:first-child {
+  box-shadow: 0 2px 9px rgba(0, 0, 0, 0.42);
+}
+
+.is-obsidian-titanium .phone-bump-slice {
+  background: linear-gradient(160deg, #484b53 0%, #1b1c20 55%, #34363d 100%);
+}
+
+.is-natural-titanium .phone-bump-slice {
+  background: linear-gradient(160deg, #e4e0d8 0%, #a29d93 55%, #c4bfb5 100%);
+}
+.is-natural-titanium .phone-bump-slice:first-child {
+  box-shadow: 0 2px 9px rgba(9, 10, 15, 0.22);
+}
+
+/* Raised glossy glass camera island, top-left of the back */
+.phone-camera-plateau {
+  position: absolute;
+  inset: 0;
+  border-radius: 36px;
+  transform: translateZ(4.5px);
+  transform-style: preserve-3d;
+}
+
+.is-obsidian-titanium .phone-camera-plateau {
+  background:
+    linear-gradient(128deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.02) 38%, transparent 56%, rgba(255, 255, 255, 0.05) 100%),
+    linear-gradient(160deg, #31333a 0%, #1f2025 60%, #27282e 100%);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.6),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.is-natural-titanium .phone-camera-plateau {
+  background:
+    linear-gradient(128deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0.12) 38%, transparent 56%, rgba(255, 255, 255, 0.22) 100%),
+    linear-gradient(160deg, #d5d1c8 0%, #bdb8ae 60%, #c9c4ba 100%);
+  box-shadow:
+    0 0 0 1px rgba(9, 10, 15, 0.2),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+}
+
+/* Lens barrel: a contact shadow on the island, metal sides, then the top
+   (titanium ring face, black coated sapphire, inner element) */
+.phone-cam-lens {
+  position: absolute;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  transform-style: preserve-3d;
+  background: radial-gradient(circle, rgba(0, 0, 0, 0.6) 0 60%, transparent 71%);
+}
+
+.phone-lens-wall {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+.is-obsidian-titanium .phone-lens-wall {
+  background: linear-gradient(160deg, #73777f 0%, #26282e 58%, #4c4f57 100%);
+}
+
+.is-natural-titanium .phone-lens-wall {
+  background: linear-gradient(160deg, #eeeae2 0%, #9a958b 58%, #c8c3b9 100%);
+}
+
+.phone-lens-top {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  transform: translateZ(8px);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.55);
+}
+
+.is-obsidian-titanium .phone-lens-top {
+  background: conic-gradient(from 200deg, #9ba1ae, #3b3f49 18%, #cbced6 36%, #454a56 56%, #8f95a2 74%, #2d3038 88%, #9ba1ae);
+}
+
+.is-natural-titanium .phone-lens-top {
+  background: conic-gradient(from 200deg, #f7f4ee, #a9a49a 18%, #ffffff 36%, #b1aca2 56%, #ede9e1 74%, #9e998f 88%, #f7f4ee);
+}
+
+.phone-lens-top::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 33% 30%, rgba(196, 206, 255, 0.6) 0 4%, transparent 11%),
+    radial-gradient(circle at 67% 71%, rgba(132, 104, 255, 0.34) 0 5%, transparent 15%),
+    radial-gradient(circle at 50% 50%, #0e1226 0 21%, #1b2249 22% 29%, #06080f 30% 51%, #151b38 52% 55%, #030407 56% 100%);
+  box-shadow:
+    inset 0 0 0 2px #050608,
+    inset 0 0 7px rgba(0, 0, 0, 0.9);
+}
+
+.phone-lens-top::after {
+  content: "";
+  position: absolute;
+  inset: 40%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #3c50ab 0%, #10142b 72%);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+
+.phone-cam-lens--1 { top: 9px; left: 9px; }
+.phone-cam-lens--2 { bottom: 9px; left: 9px; }
+.phone-cam-lens--3 { top: 50%; right: 9px; margin-top: -29px; }
+
+.phone-cam-flash {
+  position: absolute;
+  top: 15px;
+  right: 19px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 45% 40%, #fffaf0 0%, #f3e2b8 42%, #cdb98c 74%, #8e7f60 100%);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(0, 0, 0, 0.28),
+    0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+.phone-cam-lidar {
+  position: absolute;
+  bottom: 15px;
+  right: 19px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 34%, #30343f 0%, #090a0e 62%);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.1),
+    0 0 0 1px rgba(0, 0, 0, 0.45);
+}
+
+.phone-cam-mic {
+  position: absolute;
+  top: 20px;
+  left: 84px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #050608;
+  box-shadow: 0 0 0 0.5px rgba(255, 255, 255, 0.16);
+}
+
+/* Polished Zevo logo in the middle of the back (real logo shapes) */
+.phone-back-logo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 104px;
+  height: auto;
+  overflow: visible;
+  transform: translate(-50%, -50%);
+}
+
+.is-obsidian-titanium .phone-back-logo {
+  --pbl-metal-0: #70757f;
+  --pbl-metal-1: #eef0f4;
+  --pbl-metal-2: #585d68;
+  --pbl-metal-3: #c4c8d1;
+  --pbl-blue-0: #5068ff;
+  --pbl-blue-1: #1e3aff;
+  filter: drop-shadow(0 0.6px 0 rgba(0, 0, 0, 0.65));
+}
+
+.is-natural-titanium .phone-back-logo {
+  --pbl-metal-0: #88837a;
+  --pbl-metal-1: #fdfcf9;
+  --pbl-metal-2: #99948a;
+  --pbl-metal-3: #ece9e2;
+  --pbl-blue-0: #3d57ff;
+  --pbl-blue-1: #1e3aff;
+  filter: drop-shadow(0 0.6px 0 rgba(255, 255, 255, 0.6));
+}
+
+/* Side keys: a face standing 2.4px out of the side plus short front and back
+   sides, so each key shows from every angle. A key runs along its strip
+   (the strip's x axis); the strip's y axis is the phone's depth. */
+.phone-key {
+  position: absolute;
+  top: 50%;
+  height: 9px;
+  margin-top: -4.5px;
+  padding: 0;
+  border: 0;
+  border-radius: 4.5px;
+  display: block;
+  transform: translateZ(2.4px);
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+.phone-key::before,
+.phone-key::after {
+  content: "";
+  position: absolute;
+  left: 1.5px;
+  right: 1.5px;
+  height: 2.4px;
+  border-radius: 1px;
+}
+
+.phone-key::before {
+  top: 100%;
+  transform-origin: 50% 0;
+  transform: rotateX(-90deg);
+}
+
+.phone-key::after {
+  bottom: 100%;
+  transform-origin: 50% 100%;
+  transform: rotateX(90deg);
+}
+
+/* Positions along the strip: left side runs top to bottom from y = 46;
+   the right side runs bottom to top, so its key sits at 606 - (y + h) */
+.phone-key--action { left: 66px; width: 24px; }
+.phone-key--vol-up { left: 104px; width: 42px; }
+.phone-key--vol-down { left: 156px; width: 42px; }
+.phone-key--side { left: 376px; width: 72px; pointer-events: auto; }
+
+.is-obsidian-titanium .phone-key {
+  background: linear-gradient(180deg, #19191d 0%, #6d717b 24%, #3a3c43 55%, #60646e 80%, #19191d 100%);
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.6);
+}
+
+.is-obsidian-titanium .phone-key::before,
+.is-obsidian-titanium .phone-key::after {
+  background: #2b2d33;
+}
+
+.is-natural-titanium .phone-key {
+  background: linear-gradient(180deg, #8c877e 0%, #f6f3ec 24%, #c9c4ba 55%, #efebe3 80%, #8c877e 100%);
+  box-shadow: 0 0 0 0.5px rgba(9, 10, 15, 0.28);
+}
+
+.is-natural-titanium .phone-key::before,
+.is-natural-titanium .phone-key::after {
+  background: #a29d93;
+}
+
+.phone-key--side:active {
+  transform: translateZ(1.4px);
+}
+
+/* Front Chamfered Rim + Recessed OLED Screen */
+.phone-bezel-front {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 46px;
+  padding: 4px;
+  transform: translateZ(16px);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transition: box-shadow 0.4s ease;
+}
+
+.is-obsidian-titanium .phone-bezel-front {
+  /* Polished titanium rim: bright chamfer on the outer edge, satin band, glass */
+  background: linear-gradient(145deg, #646872 0%, #25272d 28%, #43464e 52%, #1b1c20 76%, #50535b 100%);
+  box-shadow:
+    inset 0 0 0 0.75px rgba(255, 255, 255, 0.38),
+    inset 0 1px 1px rgba(255, 255, 255, 0.2),
+    0 0 0 0.5px rgba(0, 0, 0, 0.65);
+}
+
+.is-natural-titanium .phone-bezel-front {
+  background: linear-gradient(145deg, #f8f6f1 0%, #b7b2a8 28%, #e4e0d8 52%, #a8a399 76%, #ebe8e1 100%);
+  box-shadow:
+    inset 0 0 0 0.75px rgba(255, 255, 255, 0.95),
+    inset 0 -1px 1.5px rgba(9, 10, 15, 0.2),
+    0 0 0 0.5px rgba(9, 10, 15, 0.3);
+}
+
+.phone-chassis.is-waking .phone-bezel-front {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6), 0 0 0 0.5px rgba(0, 0, 0, 0.6);
+}
+
+
+
+
+
+.phone-screen-well {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 42px;
+  padding: 6px;
+  background: #000;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+}
+
+.phone-os-viewport {
+  width: 100%;
+  height: 100%;
+  border-radius: 36px;
+  overflow: hidden;
+  position: relative;
+}
+
+.phone-speaker-slit {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 54px;
+  height: 2px;
+  border-radius: 99px;
+  background: #0e0f12;
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.1);
+  z-index: 6;
+}
+
+/* Dynamic Island Capsule */
+.phone-dynamic-island {
+  position: absolute;
+  top: 11px;
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 84px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: #000;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  z-index: 12;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.05);
+  pointer-events: none;
+}
+
+.phone-dynamic-island.is-expanded {
+  min-width: 184px;
+  max-width: 244px;
+  height: 24px;
+  padding: 0 11px;
+}
+
+.phone-camera-lens {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: radial-gradient(circle at 35% 35%, #273e8f 0%, #090c18 65%, #000 100%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.phone-island-idle {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.56);
+}
+
+.phone-island-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 8.8px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #f7f8fc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.phone-island-dot {
+  position: relative;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 8px #10b981;
+  flex-shrink: 0;
+}
+
+.phone-island-dot::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 1.5px solid #10b981;
+  opacity: 0;
+  animation: islandSonarPing 2.2s cubic-bezier(0, 0.2, 0.8, 1) infinite;
+}
+
+@keyframes islandSonarPing {
+  0% { transform: scale(0.8); opacity: 0.85; }
+  75%, 100% { transform: scale(2.6); opacity: 0; }
+}
+
+.phone-island-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1.5px;
+  height: 9px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.phone-island-eq i {
+  display: block;
+  width: 1.8px;
+  height: 100%;
+  border-radius: 99px;
+  background: #9bb0ff;
+  transform-origin: bottom center;
+  animation: eqBounce 0.72s ease-in-out infinite alternate;
+}
+
+.phone-island-eq i:nth-child(2) {
+  background: #34d399;
+  animation-duration: 0.56s;
+  animation-delay: 0.12s;
+}
+
+.phone-island-eq i:nth-child(3) {
+  animation-duration: 0.84s;
+  animation-delay: 0.24s;
+}
+
+@keyframes eqBounce {
+  0% { transform: scaleY(0.28); opacity: 0.55; }
+  100% { transform: scaleY(1); opacity: 1; }
+}
+
+.phone-glass-glare {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 560px;
+  height: 560px;
+  z-index: 10;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.025) 42%, transparent 68%);
+  transform: translate3d(-170px, -160px, 0);
+  transition: transform 0.25s ease-out;
+  will-change: transform;
+}
+
+/* The hero slot was sized for the old die: let it grow to fit the phone */
+.stage-slot--hero:not(:empty) {
+  height: auto;
+  margin: 10px 0 0;
+}
+
+/* App switcher pill under the phone (outside the screen): code on every
+   button, the open app's label, then the scroll-sync toggle */
+.zevo-phone-dock {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.86);
+  box-shadow:
+    0 8px 22px rgba(9, 10, 15, 0.12),
+    inset 0 0 0 1px rgba(9, 10, 15, 0.06);
+  pointer-events: auto;
+}
+
+.is-dark .zevo-phone-dock {
+  background: rgba(22, 24, 30, 0.9);
+  box-shadow:
+    0 8px 22px rgba(0, 0, 0, 0.35),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.zevo-phone-dock-apps {
+  display: flex;
+  gap: 2px;
+}
+
+.zevo-dock-btn,
+.zevo-dock-sync {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  cursor: inherit;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.zevo-dock-btn {
+  background: transparent;
+  color: #4a4f5c;
+}
+
+.zevo-dock-btn .zevo-dock-lbl {
+  display: none;
+}
+
+.zevo-dock-btn.is-active {
+  background: #1e3aff;
+  color: #ffffff;
+}
+
+.zevo-dock-btn.is-active .zevo-dock-lbl {
+  display: inline;
+}
+
+.zevo-dock-btn:not(.is-active):hover {
+  background: rgba(9, 10, 15, 0.06);
+  color: #0b0b0f;
+}
+
+.is-dark .zevo-dock-btn {
+  color: #aab0c0;
+}
+
+.is-dark .zevo-dock-btn:not(.is-active):hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+.zevo-dock-sync {
+  padding: 0 10px;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  background: rgba(31, 168, 85, 0.12);
+  color: #138a45;
+}
+
+.zevo-dock-sync.is-locked {
+  background: rgba(238, 138, 31, 0.14);
+  color: #b8640e;
+}
+
+.is-dark .zevo-dock-sync {
+  background: rgba(48, 209, 88, 0.16);
+  color: #4ade80;
+}
+
+.is-dark .zevo-dock-sync.is-locked {
+  background: rgba(255, 159, 10, 0.16);
+  color: #fbbf24;
+}
+
+/* Glass sheen: a soft diagonal reflection the stage slides as the phone turns */
+.phone-glass-sheen {
+  position: absolute;
+  inset: -30% -60%;
+  z-index: 11;
+  pointer-events: none;
+  background: linear-gradient(112deg, transparent 38%, rgba(255, 255, 255, 0.075) 46%, rgba(255, 255, 255, 0.02) 52%, transparent 60%);
+  will-change: transform;
+}
+
+/* Desktop: the phone takes the contact form's place (the page form stays for
+   phones, tablets and visitors without JavaScript) and the empty closing
+   slot under the contact section folds away */
+@media (min-width: 1025px) {
+  body.phone-in-contact .contact-form-col {
+    visibility: hidden;
+  }
+
+  body.phone-in-contact .stage-slot--closing {
+    height: 0;
+    margin: 0;
+  }
+}
+
+/* Idle float on the compositor: no JavaScript runs while the phone just
+   hangs there. It pauses while the cursor is on the phone (so it holds still
+   to be used), while dragging, and when the phone is off screen. */
+.phone-float {
+  position: relative;
+  width: 316px;
+  height: 652px;
+  transform-style: preserve-3d;
+  /* Click-through: as the turned phone dips behind this flat wrapper it must
+     not catch taps meant for the screen (the screen re-enables them) */
+  pointer-events: none;
+  animation: phoneFloat 7.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* --float-amp scales the float (1 = normal, 0 = still). Registered so it
+   can ease, letting the docked phone settle smoothly instead of snapping */
+@property --float-amp {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+@keyframes phoneFloat {
+  0%,
+  100% { transform: translate3d(0, 0, 0) rotateX(0deg) rotateY(0deg) rotateZ(0deg); }
+  25% {
+    transform: translate3d(calc(3px * var(--float-amp)), calc(-7px * var(--float-amp)), 0)
+      rotateX(calc(1deg * var(--float-amp))) rotateY(calc(2.4deg * var(--float-amp))) rotateZ(calc(0.3deg * var(--float-amp)));
+  }
+  50% {
+    transform: translate3d(0, calc(-11px * var(--float-amp)), 0) rotateX(calc(0.3deg * var(--float-amp))) rotateY(0deg) rotateZ(0deg);
+  }
+  75% {
+    transform: translate3d(calc(-3px * var(--float-amp)), calc(-6px * var(--float-amp)), 0)
+      rotateX(calc(-0.8deg * var(--float-amp))) rotateY(calc(-2.4deg * var(--float-amp))) rotateZ(calc(-0.3deg * var(--float-amp)));
+  }
+}
+
+/* Floor shadows breathe with the float (scale/opacity only, so they still
+   follow the phone's tilt from the stage) */
+.phone-shadow-ambient,
+.phone-shadow-contact {
+  animation: phoneShadowBreath 7.5s ease-in-out infinite;
+}
+
+@keyframes phoneShadowBreath {
+  0%,
+  100% { scale: 1; opacity: 1; }
+  50% { scale: calc(1 - 0.1 * var(--float-amp)); opacity: calc(1 - 0.22 * var(--float-amp)); }
+}
+
+.phone-hit-zone.is-hovered .phone-float,
+.phone-hit-zone.is-hovered .phone-shadow-ambient,
+.phone-hit-zone.is-hovered .phone-shadow-contact,
+.phone-hit-zone.is-grabbing .phone-float,
+.phone-stage-rig.is-offscreen .phone-float,
+.phone-stage-rig.is-offscreen .phone-shadow-ambient,
+.phone-stage-rig.is-offscreen .phone-shadow-contact,
+.phone-stage-rig.is-offscreen .phone-island-dot::after,
+.phone-stage-rig.is-offscreen .phone-island-eq i,
+.phone-stage-rig.is-offscreen .pa-typing i,
+.phone-stage-rig.is-offscreen .pa-scene,
+.phone-stage-rig.is-offscreen .pa-scene * {
+  animation-play-state: paused;
+}
+
+html.motion-calm .phone-float,
+html.motion-calm .phone-shadow-ambient,
+html.motion-calm .phone-shadow-contact {
+  animation: none;
+}
+
+/* Docked at the contact section: the float eases to perfectly still and a
+   soft studio light rises behind the phone */
+.phone-stage-rig {
+  transition: --float-amp 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.phone-stage-rig.is-docked {
+  --float-amp: 0;
+}
+
+.phone-stage-rig.is-fixed::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 660px;
+  height: 900px;
+  margin: -450px 0 0 -330px;
+  z-index: -1;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0.2) 52%, rgba(255, 255, 255, 0) 100%);
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+
+body.dark-chapter .phone-stage-rig.is-fixed::before {
+  background: radial-gradient(closest-side, rgba(90, 114, 255, 0.24) 0%, rgba(90, 114, 255, 0.07) 52%, rgba(90, 114, 255, 0) 100%);
+}
+
+.phone-stage-rig.is-fixed.is-docked::before {
+  opacity: 1;
+}
+
+/* The screen takes taps; everything else in the 3D body is click-through */
+.phone-bezel-front {
+  pointer-events: auto;
+}
+
+/* Admin → Theme → Phone: idle float switched off */
+.phone-stage-rig.no-float {
+  --float-amp: 0;
+}

@@ -90,7 +90,17 @@ export default function ContactSection({
 
   useEffect(() => {
     openedAtRef.current = Date.now();
-  }, []);
+    const onSelectChip = (e) => {
+      const chip = e.detail?.chip;
+      if (!chip || !chipServices.some((s) => s.id === chip)) return;
+      setPicked((prev) => {
+        const current = prev || [];
+        return current.includes(chip) ? current : [...current, chip];
+      });
+    };
+    window.addEventListener("zevo:select-service", onSelectChip);
+    return () => window.removeEventListener("zevo:select-service", onSelectChip);
+  }, [chipServices]);
 
   const quickChat = whatsappLink(`Hi ${brandName}, we want to discuss a project.`, siteWhatsapp);
 

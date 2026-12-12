@@ -88,7 +88,11 @@ export default function MobileMenu({
               onClose();
             }}
           >
-            <span>{headerCfg.rollDieLabel || "ROLL DIE"}</span>
+            <span>
+              {headerCfg.rollDieLabel && headerCfg.rollDieLabel !== "ROLL DIE"
+                ? headerCfg.rollDieLabel
+                : "SWITCH APP"}
+            </span>
           </button>
         )}
         <a href={resolvedCtaHref} className="btn-action-primary" onClick={onClose}>

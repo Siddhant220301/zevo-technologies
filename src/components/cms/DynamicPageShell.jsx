@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import "@/components/phone/phone.css";
 import CustomCursor from "@/components/CustomCursor";
 import Footer from "@/components/Footer";
 import MobileActionBar from "@/components/MobileActionBar";
@@ -14,9 +15,10 @@ import TopRail from "@/components/TopRail";
 import VisitorTracker from "@/components/VisitorTracker";
 import LeadCaptureDrawer from "@/components/LeadCaptureDrawer";
 import { DieStageProvider } from "@/components/cms/DieStageContext";
+import { WORK_TO_PHONE_CONTEXT } from "@/components/phone/phoneData";
 import { useStageStart } from "@/lib/useStageStart";
 
-const WebGLStage = dynamic(() => import("@/components/WebGLStage"), { ssr: false });
+const MobileDeviceStage = dynamic(() => import("@/components/MobileDeviceStage"), { ssr: false });
 
 export default function DynamicPageShell({
   children,
@@ -25,13 +27,20 @@ export default function DynamicPageShell({
   sectionThemes = [],
   layout = "home",
   face = 0,
+  workSlug = null,
+  lockInitialContext = false,
   showReadout = false,
   actionHref = "#contact",
   untilId = "contact",
+  canSendFromSite = false,
 }) {
   const stageRef = useRef(null);
   const stageReady = useStageStart();
-  const defaultSector = themeConfig?.die_face_colors?.[face]?.readoutLabel || "01 // CUSTOM ERP";
+  const initialFace =
+    workSlug && WORK_TO_PHONE_CONTEXT[workSlug]
+      ? WORK_TO_PHONE_CONTEXT[workSlug].face
+      : face;
+  const defaultSector = themeConfig?.die_face_colors?.[initialFace]?.readoutLabel || "01 // CUSTOM ERP";
   const [activeSector, setActiveSector] = useState(defaultSector);
 
   const handleReadoutChange = useCallback((label) => {
@@ -42,8 +51,8 @@ export default function DynamicPageShell({
     if (stageRef.current?.rollRandom) stageRef.current.rollRandom();
   }, []);
 
-  const rollToFace = useCallback((faceIdx) => {
-    if (stageRef.current?.rollToFace) stageRef.current.rollToFace(faceIdx);
+  const rollToFace = useCallback((faceIdx, opts) => {
+    if (stageRef.current?.rollToFace) stageRef.current.rollToFace(faceIdx, opts);
   }, []);
 
   const stageContextValue = useMemo(() => ({ rollToFace, rollRandom }), [rollToFace, rollRandom]);
@@ -55,13 +64,17 @@ export default function DynamicPageShell({
       <ScrollThemeDirector themeConfig={themeConfig} sectionThemes={sectionThemes} />
       <CustomCursor />
       {stageReady && (
-        <WebGLStage
+        <MobileDeviceStage
           stageRef={stageRef}
           layout={layout}
-          face={face}
+          face={initialFace}
+          workSlug={workSlug}
+          lockInitialContext={lockInitialContext}
           dieFaceSpecs={themeConfig?.die_face_colors}
-          cubeConfig={themeConfig?.cube_config}
           onReadoutChange={showReadout ? handleReadoutChange : undefined}
+          siteSettings={siteSettings}
+          canSendFromSite={canSendFromSite}
+          phoneConfig={themeConfig?.cube_config?.phone}
         />
       )}
       <TopRail
@@ -72,7 +85,7 @@ export default function DynamicPageShell({
       {showReadout && <SectorReadout activeSector={activeSector} defaultSector={defaultSector} />}
       <main>
         {children}
-        <div id="closing-stage" className="stage-slot stage-slot--closing" aria-hidden="true" />
+        <div id="closing-stage" className="stage-slot stage-slot--closing" />
       </main>
       <Footer siteSettings={siteSettings} />
       <VisitorTracker activeSector={activeSector} />

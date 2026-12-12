@@ -276,8 +276,24 @@ export default function WorkShowcase({
     });
   }, [active, seen]);
 
+  const prevWorkSyncRef = useRef(null);
+
   useEffect(() => {
-    if (seen && handleFace && list[active]) handleFace(faceOf(list[active]));
+    if (!seen || !handleFace || !list[active]) return;
+    const proj = list[active];
+    const erpPortal =
+      proj.slug === "doorbeen-catering-erp"
+        ? "doorbeen"
+        : proj.slug === "ips-erp"
+          ? "ips"
+          : undefined;
+    const alreadySyncedOnce = prevWorkSyncRef.current !== null && prevWorkSyncRef.current !== active;
+    prevWorkSyncRef.current = active;
+    handleFace(faceOf(proj), {
+      erpPortal,
+      // A small sway as the screen changes; no full spins while scrolling
+      scrollToast: alreadySyncedOnce,
+    });
   }, [active, seen, handleFace, list, faceOf]);
 
   const go = useCallback(

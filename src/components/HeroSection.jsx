@@ -76,9 +76,6 @@ export default function HeroSection({
         </div>
       )}
 
-      {/* Phones only: reserved space where the 3D die sits above the headline */}
-      <div className="stage-slot stage-slot--hero" aria-hidden="true" />
-
       <h1 className="hero-headline">
         {headlineLines.map((line, i) => (
           <span key={`${line.text}-${i}`}>
@@ -157,6 +154,9 @@ export default function HeroSection({
           </div>
         )}
       </div>
+
+      {/* Phones & tablets: live interactive app demo below primary CTAs & metrics so above-the-fold copy stays clean */}
+      <div className="stage-slot stage-slot--hero" />
     </section>
   );
 }

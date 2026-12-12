@@ -21,7 +21,7 @@ const NAV_ITEMS = [
   { href: "/admin/enquiries", label: "Enquiries", icon: Inbox, badgeKey: "enquiries" },
   { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/admin/navigation", label: "Nav & Footer", icon: PanelTop },
-  { href: "/admin/theme", label: "Theme & Cubes", icon: Palette },
+  { href: "/admin/theme", label: "Theme & Phone", icon: Palette },
   { href: "/admin/media", label: "Media Library", icon: ImageIcon },
   { href: "/admin/seo", label: "SEO & Redirects", icon: Search },
 ];
