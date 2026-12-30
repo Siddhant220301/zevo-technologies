@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Spring, clamp, mix } from "./springs.js";
+import { LAPTOP_STANCE, laptopScreenTransform, sizesInPage } from "../devices.js";
+import { Spring, clamp, ease, mix } from "./springs.js";
 import { PHONE_H, buildStagePath, samplePath } from "./stagePath.js";
 
 // How the phone moves. The scroll position only says where the phone should
@@ -21,6 +22,19 @@ const leanScale = (mode) => (mode === "off" ? 0 : mode === "normal" ? 1.6 : 1);
 
 // Arrival: starts side-on and lower, turns in to its place as it rises
 const ARRIVE = { yaw: 46, pitch: 12, roll: 6, y: 120, scale: 0.09 };
+
+// Another device takes over: the one on show turns edge-on, into a thin bar,
+// and the next one comes out of that bar on the far side of the turn. A laptop
+// lies flat, so on the way the bar also tips over; then the lid opens.
+const SWAP_SECONDS = 1.2;
+const lies = (id) => id === "laptop";
+// How each one stands compared with the phone in the same place: a laptop is
+// turned less and seen from a little above
+const STANCE = {
+  phone: { yaw: 1, pitch: 0, roll: 1 },
+  tablet: { yaw: 0.94, pitch: 0, roll: 1 },
+  laptop: { yaw: 0.6, pitch: -18, roll: 0.35 },
+};
 
 // Slow drifting while nothing happens: waves that never line up, so it does
 // not repeat visibly and never stops at a turning point
@@ -56,8 +70,14 @@ export function usePhoneMotion({
   rigRef,
   chassisRef,
   glowRef,
+  hitRef,
+  laptopRef,
   rendererRef,
   fallbackRef,
+  // Which device is asked for, and which one is on show (refs), told by onDevice
+  wantedRef,
+  shownRef,
+  onDevice,
   interactRef,
   configRef,
   controlsRef,
@@ -100,7 +120,11 @@ export function usePhoneMotion({
     // A long jump in progress: where it is heading and the pose it left from
     let jump = null;
     let lastTarget = null;
+    // A change of device in progress: { to, t (0 to 1), swapped, dir, tips }
+    let shown = shownRef.current;
+    let change = null;
     let density = 0;
+    let canvasW = 0;
     let quality = 1;
     let slowFrames = 0;
     let frameAverage = 16;
@@ -130,6 +154,9 @@ export function usePhoneMotion({
     const screen = new Spring(arrivedRef.current || calm ? 1 : 0, 8, 1);
     const night = new Spring(darkRef.current ? 1 : 0, 3.4, 1);
     const finish = new Spring(0, 3.4, 1);
+    const fit = new Spring(1, 9, 1);
+    const awake = new Spring(1, 12, 1);
+    const lid = new Spring(arrivedRef.current || calm ? LAPTOP_STANCE.OPEN : 12, 7.5, 0.74);
     const glowX = new Spring(0, 4.2, 1);
     const glowY = new Spring(0, 4.2, 1);
 
@@ -179,10 +206,18 @@ export function usePhoneMotion({
       const fine = dpr < 1.5 ? 1.75 : compact ? 1 : 1.15;
       const cap = Math.sqrt((compact ? 1.9e6 : 3.4e6) / (viewW * VIEW_H));
       const wanted = Math.min(cap, Math.min(dpr, 2.5) * fine * restScale) * quality;
-      if (Math.abs(wanted - density) / wanted > 0.03) {
+      if (Math.abs(wanted - density) / wanted > 0.03 || viewW !== canvasW) {
         density = wanted;
+        canvasW = viewW;
         renderer.resize(viewW, VIEW_H, density);
       }
+    };
+
+    const showDevice = (id) => {
+      shown = id;
+      shownRef.current = id;
+      if (hitRef.current) hitRef.current.dataset.device = id;
+      onDevice?.(id);
     };
 
     /* ------------------------------ A frame ------------------------------ */
@@ -262,6 +297,33 @@ export function usePhoneMotion({
         }
       }
 
+      /* Which device is on show */
+      const wanted = wantedRef.current;
+      if (
+        !change &&
+        wanted !== shown &&
+        !it.dragging &&
+        !it.focus &&
+        arrive.value < 0.12 &&
+        (!rendererRef.current || rendererRef.current.has(wanted))
+      ) {
+        if (calm) showDevice(wanted);
+        else change = { to: wanted, t: 0, swapped: false, dir: yaw.value < 0 ? -1 : 1, tips: lies(wanted) !== lies(shown) };
+      }
+      let turn = 0;
+      if (change) {
+        change.t += dt / SWAP_SECONDS;
+        if (!change.swapped && change.t >= 0.5) {
+          change.swapped = true;
+          showDevice(change.to);
+          lid.set(0);
+          awake.set(0);
+        }
+        if (change.t >= 1) change = null;
+        // 0 standing, 1 edge-on: speeds up into the bar, settles out of it
+        else turn = change.swapped ? Math.pow(2 - change.t * 2, 2.5) : Math.pow(change.t * 2, 2.1);
+      }
+
       const typing = Boolean(it.focus);
       const held = calm || target.docked || typing;
       calmness.step(dt, held ? 1 : 0);
@@ -326,13 +388,21 @@ export function usePhoneMotion({
       const look = free * (1 - 0.85 * hover.value) * Math.min(1, reach * 2);
       const h = hover.value * reach;
       const facing = 1 - 0.34 * h;
+      const stance = STANCE[shown];
+      const sizes = compact
+        ? sizesInPage(scaleRef.current, document.documentElement.clientWidth, PHONE_H * scaleRef.current * 1.1)
+        : target.fits;
+      const size = sizes?.[change ? change.to : shown] ?? 1;
+      if (calm || !arrivedRef.current) fit.set(size);
+      else fit.step(dt, size);
+      awake.step(dt, !change || (change.swapped ? change.t > 0.64 : change.t < 0.34) ? 1 : 0);
 
       const pose = {
         x: idle.x * floating,
         y: idle.y * floating + (compact ? 0 : drag.value),
         z: hop.value - 12 * press.value * free - 62 * (target.away || 0) - Math.min(40, Math.abs(speed.value) * 0.012) * free,
         yaw:
-          yaw.value * facing +
+          yaw.value * stance.yaw * facing +
           idle.yaw * floating +
           lookX.value * 3 * look +
           tiltX.value * (HOVER_YAW + 3 * press.value) * h +
@@ -341,14 +411,35 @@ export function usePhoneMotion({
           side * ARRIVE.yaw * a,
         pitch:
           pitch.value * (1 - 0.4 * h) +
+          stance.pitch +
           idle.pitch * floating -
           lookY.value * 1.6 * look -
           tiltY.value * (HOVER_PITCH + 2 * press.value) * h -
           clamp(speed.value * 0.0016, -4, 4) * free +
           spinPitch.value +
           ARRIVE.pitch * a,
-        roll: roll.value * (1 - 0.4 * h) + idle.roll * floating + lean.value * 7.5 + tiltX.value * 1.2 * h - side * ARRIVE.roll * a,
+        roll: roll.value * stance.roll * (1 - 0.4 * h) + idle.roll * floating + lean.value * 7.5 + tiltX.value * 1.2 * h - side * ARRIVE.roll * a,
       };
+
+      if (change) {
+        const over = Math.sin(Math.PI * change.t);
+        pose.yaw = mix(pose.yaw, lies(shown) ? 0 : (change.swapped ? -90 : 90) * change.dir, turn);
+        pose.pitch = mix(pose.pitch, 0, turn);
+        pose.roll = mix(pose.roll, 0, turn);
+        pose.tumble = change.dir * turn * (change.tips ? (lies(shown) ? -45 : 45) : 10);
+        pose.y -= 22 * over;
+        pose.z -= 140 * over;
+      }
+      if (lies(shown)) {
+        // Folded, it hangs in the middle like any other bar; open, it stands
+        // lower. The lid shuts before the turn and springs open after it.
+        pose.rise = LAPTOP_STANCE.DECK_Y * turn;
+        if (change && !change.swapped) lid.set(LAPTOP_STANCE.OPEN * (1 - ease(turn * 1.3)));
+        else if (calm) lid.set(LAPTOP_STANCE.OPEN);
+        else lid.step(dt, a < 0.6 && (!change || change.t > 0.58) ? LAPTOP_STANCE.OPEN : 3);
+        pose.lid = lid.value;
+        if (laptopRef.current) laptopRef.current.style.transform = laptopScreenTransform(lid.value);
+      }
 
       if (!compact) {
         const s = scale.value * (1 - ARRIVE.scale * a);
@@ -367,26 +458,28 @@ export function usePhoneMotion({
       rig.style.opacity = (clamp((1 - a) * 6, 0, 1) * (1 - (target.gone || 0))).toFixed(3);
       flag(rig, "arrived", a < 0.12);
 
-      chassis.style.transform = `translate3d(${pose.x.toFixed(2)}px, ${pose.y.toFixed(2)}px, ${pose.z.toFixed(2)}px) rotateY(${pose.yaw.toFixed(3)}deg) rotateX(${pose.pitch.toFixed(3)}deg) rotateZ(${pose.roll.toFixed(3)}deg)`;
+      chassis.style.transform = `translate3d(${pose.x.toFixed(2)}px, ${pose.y.toFixed(2)}px, ${pose.z.toFixed(2)}px) ${pose.tumble ? `rotateZ(${pose.tumble.toFixed(3)}deg) ` : ""}rotateY(${pose.yaw.toFixed(3)}deg) rotateX(${pose.pitch.toFixed(3)}deg) rotateZ(${pose.roll.toFixed(3)}deg)${pose.rise ? ` translateY(${(-pose.rise).toFixed(2)}px)` : ""}`;
+      if (hitRef.current) hitRef.current.style.scale = Math.abs(fit.value - 1) < 0.001 ? "" : fit.value.toFixed(4);
 
       const renderer = rendererRef.current;
       if (renderer?.ready) {
         // In the page the canvas may not be wider than the screen, or the page
         // could be dragged sideways
         const viewW = compact
-          ? Math.min(VIEW_W, Math.floor(document.documentElement.clientWidth / scaleRef.current))
+          ? Math.min(VIEW_W, Math.floor(document.documentElement.clientWidth / (scaleRef.current * size)))
           : VIEW_W;
-        if (!density || Math.abs(scale.velocity) < 0.02) setDensity(target.scale, viewW);
+        if (!density || Math.abs(scale.velocity) < 0.02) setDensity(target.scale * size, viewW);
         renderer.draw({
           ...pose,
+          device: shown,
           finish: clamp(finish.value, 0, 1),
           night: clamp(night.value, 0, 1),
-          screenOn: clamp(screen.value, 0, 1),
+          screenOn: clamp(screen.value * awake.value, 0, 1),
           glass: mix(0.13, 0.05, Math.max(calmness.value, h)),
           swayX: (lookX.value * 0.13 + tiltX.value * 0.08 * h) * free,
           swayY: (lookY.value * -0.08) * free,
           lift: 1 + clamp(-pose.y / 90, -0.15, 0.4) + a * 0.5,
-          shadow: 1 - a * 0.5,
+          shadow: (1 - a * 0.5) * (1 - turn * 0.5),
         });
       } else {
         fallbackRef.current?.update(pose);
@@ -405,6 +498,8 @@ export function usePhoneMotion({
 
       const stirring =
         moved !== 0 ||
+        change !== null ||
+        wantedRef.current !== shown ||
         it.pressed ||
         it.dragging ||
         a > 0.001 ||
@@ -436,7 +531,7 @@ export function usePhoneMotion({
         hop.kick(120);
         wake();
       },
-      state: () => ({ rests: path?.rests, x: x.value, y: y.value, scale: scale.value, yaw: yaw.value, section, quality, density, frame: frameAverage, arrive: arrive.value }),
+      state: () => ({ rests: path?.rests, x: x.value, y: y.value, scale: scale.value, yaw: yaw.value, section, quality, density, frame: frameAverage, arrive: arrive.value, device: shown, changing: change ? change.t : null, fit: fit.value }),
     };
 
     build();
@@ -501,8 +596,13 @@ export function usePhoneMotion({
     rigRef,
     chassisRef,
     glowRef,
+    hitRef,
+    laptopRef,
     rendererRef,
     fallbackRef,
+    wantedRef,
+    shownRef,
+    onDevice,
     interactRef,
     configRef,
     controlsRef,

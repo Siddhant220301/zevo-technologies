@@ -5,7 +5,7 @@ import { BODY, CAMERA, KEYS, LENS, LENSES, MAT } from "./phoneGeometry.js";
 // run along the metal and across the glass as the phone turns. Directions are
 // in screen space: x right, y down, z towards the viewer.
 
-const num = (v) => (Number.isInteger(v) ? `${v}.0` : `${Number(v.toFixed(5))}`);
+export const num = (v) => (Number.isInteger(v) ? `${v}.0` : `${Number(v.toFixed(5))}`);
 const vec3 = (v) => `vec3(${v.map(num).join(", ")})`;
 const norm = (v) => {
   const l = Math.hypot(...v);
@@ -57,7 +57,9 @@ void main() {
   gl_Position = vec4(w.x / uView.x, -w.y / uView.y, -w.z / 600.0 + 600.0 / uEye, (uEye - w.z) / uEye);
 }`;
 
-export const BODY_FRAGMENT = `#version 300 es
+// What every body's fragment shader starts with: inputs, the room and its
+// lights, and a few drawing tools (deviceShaders.js uses it too)
+export const FRAGMENT_HEAD = `#version 300 es
 precision highp float;
 precision highp int;
 centroid in vec3 vPos;
@@ -78,7 +80,6 @@ uniform vec3 uWindow;
 uniform sampler2D uLogo;
 out vec4 outColor;
 
-const vec2 HALF = vec2(${num(BODY.W / 2)}, ${num(BODY.H / 2)});
 const vec3 L_AT[${LIGHT_COUNT}] = vec3[${LIGHT_COUNT}](${lightBasis.map((l) => vec3(l.c)).join(", ")});
 const vec3 L_RIGHT[${LIGHT_COUNT}] = vec3[${LIGHT_COUNT}](${lightBasis.map((l) => vec3(l.r)).join(", ")});
 const vec3 L_UP[${LIGHT_COUNT}] = vec3[${LIGHT_COUNT}](${lightBasis.map((l) => vec3(l.u)).join(", ")});
@@ -110,21 +111,6 @@ float fresnel(float nv, float f0) {
   return f0 + (1.0 - f0) * pow(1.0 - nv, 5.0);
 }
 
-float sdBody(vec2 p, float inset) {
-  vec2 b = HALF - inset;
-  float r = ${num(BODY.R)} - 1.2 * inset;
-  vec2 q = abs(p) - b + r;
-  if (q.x > 0.0 && q.y > 0.0) return pow(pow(q.x, ${num(BODY.N)}) + pow(q.y, ${num(BODY.N)}), ${num(1 / BODY.N)}) - r;
-  return max(q.x, q.y) - r;
-}
-
-vec2 bodyNormal(vec2 p) {
-  vec2 q = abs(p) - HALF + ${num(BODY.R)};
-  vec2 s = sign(p);
-  if (q.x > 0.0 && q.y > 0.0) return normalize(pow(q, vec2(${num(BODY.N - 1)}))) * s;
-  return q.x > q.y ? vec2(s.x, 0.0) : vec2(0.0, s.y);
-}
-
 float sdCapsule(vec2 p, float halfLen, float r) {
   p.x = max(abs(p.x) - (halfLen - r), 0.0);
   return length(p) - r;
@@ -140,13 +126,13 @@ float inside(float d, float aa) {
   return 1.0 - smoothstep(-aa, aa, d);
 }
 
-void main() {
-  vec3 n = normalize(vNormal);
+`;
+
+// The start of main(): what a material may set before the lighting
+export const SURFACE = `  vec3 n = normalize(vNormal);
   vec3 v = normalize(vec3(0.0, 0.0, uEye) - vPos);
   vec3 wide = fwidth(vLocal);
   float aa = 0.7 * max(wide.x, max(wide.y, wide.z)) + 0.02;
-  vec2 behind = vec2(-vLocal.x, vLocal.y);
-  vec2 logo = texture(uLogo, behind / vec2(112.0, 28.0) + 0.5).rg;
 
   // Each material only describes itself here; the lighting is worked out once,
   // below, for all of them
@@ -162,6 +148,90 @@ void main() {
   float hidden = 0.0;        // painted over with \`paint\`
   vec3 paint = vec3(0.002);
   float through = 0.0;       // the live screen shows through
+  bool pane = false;         // the front glass
+  float rim = 0.0;           // and the distance to its edge
+`;
+
+// A camera lens. Expects its texture position from -1 to 1 across the glass.
+export const lensGlass = (radius) => `    // Glass elements at different depths, so they shift as the phone turns
+    vec2 q = vUv;
+    float r = length(q);
+    vec3 e = transpose(uRot) * v;
+    vec2 slant = -vec2(-e.x, e.y) / max(-e.z, 0.3);
+    float s = aa / ${num(radius)};
+    float r1 = length(q + slant * 0.10);
+    float r2 = length(q + slant * 0.26);
+    vec2 q3 = q + slant * 0.46;
+    float r3 = length(q3);
+    float r4 = length(q + slant * 0.62);
+    emit = vec3(0.0018, 0.002, 0.003);
+    emit += vec3(0.024, 0.026, 0.034) * line(r1 - 0.80, 0.014, s) + vec3(0.008) * smoothstep(0.80, 0.52, r1);
+    emit = mix(emit, vec3(0.001, 0.0012, 0.0024), inside(r2 - 0.55, s));
+    emit += vec3(0.040, 0.044, 0.060) * line(r2 - 0.555, 0.012, s);
+    vec3 coat = mix(vec3(0.012, 0.036, 0.120), vec3(0.070, 0.018, 0.120), smoothstep(-0.30, 0.30, q3.x + q3.y));
+    emit += coat * (1.0 - smoothstep(0.22, 0.40, r3)) * (0.35 + dot(uSky, vec3(0.5)));
+    emit = mix(emit, vec3(0.0006), (1.0 - smoothstep(0.13, 0.16, r4)) * 0.9);
+    // The curved front element mirrors the lights as bent windows; a fainter
+    // green reflection sits deeper inside
+    n = normalize(uRot * vec3(-q.x * 0.66, q.y * 0.66, -1.0));
+    shine = mix(vec3(0.026, 0.034, 0.048), vec3(0.046, 0.028, 0.050), r);
+    rough = 0.0;
+    n2 = normalize(uRot * vec3(q.x * 0.95, -q.y * 0.95, -1.0));
+    shine2 = vec3(0.004, 0.020, 0.015) * (1.0 - smoothstep(0.42, 0.8, r));
+    shade = 1.0 - 0.8 * smoothstep(0.92, 1.0, r);
+`;
+
+// The end of main(): the lighting, worked out once for all materials
+export const LIGHTING = `  float nv = clamp(dot(n, v), 0.0, 1.0);
+  vec3 r = reflect(-v, n);
+  vec3 mirrored = room(r, rough, lights) * 0.46;
+  mirrored += room(r + brush * 0.24, rough, lights) * 0.27;
+  mirrored += room(r - brush * 0.24, rough, lights) * 0.27;
+  vec3 f = shine + (1.0 - shine) * pow(1.0 - nv, 5.0) * (1.0 - rough);
+  vec3 c = emit + mirrored * f + albedo * room(n, 1.0, 1.0) * 1.25;
+  c += room(reflect(-v, n2), 0.1, 1.0) * shine2;
+
+  // The front glass mirrors two tall windows, one to each side, that cross
+  // the screen as the device turns from one side of the page to the other
+  if (pane) {
+    vec3 w = normalize(r * 1150.0 + vPos);
+    float tall = abs(w.x) + w.y * 0.22;
+    float lit = smoothstep(0.40, 0.56, tall) * (1.0 - smoothstep(0.62, 0.98, tall));
+    c += uWindow * lit * fresnel(nv, 0.04) * (1.0 - smoothstep(-2.0, 0.0, rim));
+  }
+
+  c = mix(c * shade, paint, hidden);
+
+  // Soft shoulder, so bright lights roll off instead of clipping
+  vec3 shown = pow(1.0 - exp(-c * 1.15), vec3(1.0 / 2.2));
+  // Over the live screen only a trace of the reflection stays: a lit display
+  // outshines the room
+  vec3 veil = pow(1.0 - exp(-c * uGlass), vec3(1.0 / 2.2));
+  float cover = clamp(dot(veil, vec3(0.28)), 0.0, 1.0);
+  outColor = mix(vec4(shown, 1.0), vec4(veil, cover), through);
+}`;
+
+export const BODY_FRAGMENT = `${FRAGMENT_HEAD}
+const vec2 HALF = vec2(${num(BODY.W / 2)}, ${num(BODY.H / 2)});
+
+float sdBody(vec2 p, float inset) {
+  vec2 b = HALF - inset;
+  float r = ${num(BODY.R)} - 1.2 * inset;
+  vec2 q = abs(p) - b + r;
+  if (q.x > 0.0 && q.y > 0.0) return pow(pow(q.x, ${num(BODY.N)}) + pow(q.y, ${num(BODY.N)}), ${num(1 / BODY.N)}) - r;
+  return max(q.x, q.y) - r;
+}
+
+vec2 bodyNormal(vec2 p) {
+  vec2 q = abs(p) - HALF + ${num(BODY.R)};
+  vec2 s = sign(p);
+  if (q.x > 0.0 && q.y > 0.0) return normalize(pow(q, vec2(${num(BODY.N - 1)}))) * s;
+  return q.x > q.y ? vec2(s.x, 0.0) : vec2(0.0, s.y);
+}
+
+void main() {
+${SURFACE}  vec2 behind = vec2(-vLocal.x, vLocal.y);
+  vec2 logo = texture(uLogo, behind / vec2(112.0, 28.0) + 0.5).rg;
 
   if (vMat == ${MAT.FRAME} || vMat == ${MAT.KEY}) {
     vec3 p = vLocal;
@@ -213,6 +283,8 @@ ${KEYS.map(
     lights = 0.55 * edge * edge;
     shade = 1.0 - 0.92 * smoothstep(-1.1 - aa, -0.2, d);
     through = inside(sdBody(vLocal.xy, ${num(BODY.SCREEN_INSET)}), aa) * uScreenOn;
+    pane = true;
+    rim = d;
   } else if (vMat == ${MAT.BACK}) {
     albedo = mix(vec3(0.0105, 0.0108, 0.0125), vec3(0.840, 0.790, 0.720), uFinish);
     rough = 0.72;
@@ -245,33 +317,7 @@ ${LENSES.map(([u, w]) => `    ring = min(ring, abs(length(behind - vec2(${num(u)
     shine = vec3(0.012);
     rough = 0.2;
   } else if (vMat == ${MAT.LENS_GLASS}) {
-    // Glass elements at different depths, so they shift as the phone turns
-    vec2 q = vUv;
-    float r = length(q);
-    vec3 e = transpose(uRot) * v;
-    vec2 slant = -vec2(-e.x, e.y) / max(-e.z, 0.3);
-    float s = aa / ${num(LENS.GLASS)};
-    float r1 = length(q + slant * 0.10);
-    float r2 = length(q + slant * 0.26);
-    vec2 q3 = q + slant * 0.46;
-    float r3 = length(q3);
-    float r4 = length(q + slant * 0.62);
-    emit = vec3(0.0018, 0.002, 0.003);
-    emit += vec3(0.024, 0.026, 0.034) * line(r1 - 0.80, 0.014, s) + vec3(0.008) * smoothstep(0.80, 0.52, r1);
-    emit = mix(emit, vec3(0.001, 0.0012, 0.0024), inside(r2 - 0.55, s));
-    emit += vec3(0.040, 0.044, 0.060) * line(r2 - 0.555, 0.012, s);
-    vec3 coat = mix(vec3(0.012, 0.036, 0.120), vec3(0.070, 0.018, 0.120), smoothstep(-0.30, 0.30, q3.x + q3.y));
-    emit += coat * (1.0 - smoothstep(0.22, 0.40, r3)) * (0.35 + dot(uSky, vec3(0.5)));
-    emit = mix(emit, vec3(0.0006), (1.0 - smoothstep(0.13, 0.16, r4)) * 0.9);
-    // The curved front element mirrors the lights as bent windows; a fainter
-    // green reflection sits deeper inside
-    n = normalize(uRot * vec3(-q.x * 0.66, q.y * 0.66, -1.0));
-    shine = mix(vec3(0.026, 0.034, 0.048), vec3(0.046, 0.028, 0.050), r);
-    rough = 0.0;
-    n2 = normalize(uRot * vec3(q.x * 0.95, -q.y * 0.95, -1.0));
-    shine2 = vec3(0.004, 0.020, 0.015) * (1.0 - smoothstep(0.42, 0.8, r));
-    shade = 1.0 - 0.8 * smoothstep(0.92, 1.0, r);
-  } else if (vMat == ${MAT.FLASH}) {
+${lensGlass(LENS.GLASS)}  } else if (vMat == ${MAT.FLASH}) {
     float r = length(vUv);
     float facets = 0.95 + 0.05 * sin(vUv.x * 30.0) * sin(vUv.y * 30.0);
     albedo = mix(vec3(0.62, 0.47, 0.23), vec3(0.90, 0.82, 0.64), 1.0 - smoothstep(0.0, 0.74, r)) * facets;
@@ -287,34 +333,7 @@ ${LENSES.map(([u, w]) => `    ring = min(ring, abs(length(behind - vec2(${num(u)
     hidden = 1.0;
   }
 
-  float nv = clamp(dot(n, v), 0.0, 1.0);
-  vec3 r = reflect(-v, n);
-  vec3 mirrored = room(r, rough, lights) * 0.46;
-  mirrored += room(r + brush * 0.24, rough, lights) * 0.27;
-  mirrored += room(r - brush * 0.24, rough, lights) * 0.27;
-  vec3 f = shine + (1.0 - shine) * pow(1.0 - nv, 5.0) * (1.0 - rough);
-  vec3 c = emit + mirrored * f + albedo * room(n, 1.0, 1.0) * 1.25;
-  c += room(reflect(-v, n2), 0.1, 1.0) * shine2;
-
-  // The front glass mirrors two tall windows, one to each side, that cross
-  // the screen as the phone turns from one side of the page to the other
-  if (vMat == ${MAT.FRONT}) {
-    vec3 w = normalize(r * 1150.0 + vPos);
-    float tall = abs(w.x) + w.y * 0.22;
-    float pane = smoothstep(0.40, 0.56, tall) * (1.0 - smoothstep(0.62, 0.98, tall));
-    c += uWindow * pane * fresnel(nv, 0.04) * (1.0 - smoothstep(-2.0, 0.0, sdBody(vLocal.xy, ${num(BODY.EDGE)})));
-  }
-
-  c = mix(c * shade, paint, hidden);
-
-  // Soft shoulder, so bright lights roll off instead of clipping
-  vec3 shown = pow(1.0 - exp(-c * 1.15), vec3(1.0 / 2.2));
-  // Over the live screen only a trace of the reflection stays: a lit display
-  // outshines the room
-  vec3 veil = pow(1.0 - exp(-c * uGlass), vec3(1.0 / 2.2));
-  float cover = clamp(dot(veil, vec3(0.28)), 0.0, 1.0);
-  outColor = mix(vec4(shown, 1.0), vec4(veil, cover), through);
-}`;
+${LIGHTING}`;
 
 export const SHADOW_VERTEX = `#version 300 es
 precision highp float;

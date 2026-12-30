@@ -19,7 +19,7 @@ import {
 
 // Agarwal Hospital: the real bilingual site (English and Hindi) for
 // acupuncture and dental care, on a phone, with one-tap WhatsApp booking.
-const COPY = {
+export const COPY = {
   en: {
     title: ["Expert care.", "Personalised treatment.", "Better health."],
     body: "Acupuncture and dental care under one roof.",
@@ -48,7 +48,8 @@ const COPY = {
   },
 };
 
-export default function WebsiteApp({ onNotify }) {
+// Language and booking, shared with the tablet and laptop version
+export function useSite(onNotify) {
   const [lang, setLang] = useState("en");
   const [booked, setBooked] = useState(false);
   const t = COPY[lang];
@@ -62,6 +63,12 @@ export default function WebsiteApp({ onNotify }) {
     setBooked(true);
     onNotify?.("Booking request sent");
   };
+
+  return { lang, booked, t, pickLang, book };
+}
+
+export default function WebsiteApp({ onNotify }) {
+  const { lang, booked, t, pickLang, book } = useSite(onNotify);
 
   return (
     <div className="pa-app pa-app--bare">

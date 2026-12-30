@@ -473,4 +473,41 @@
     0 0 0 0.5px rgba(9, 10, 15, 0.3);
 }
 
+/* ---------- Tablet and laptop (DeviceBodyCss.jsx) ---------- */
+.device-css {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+}
 
+.device-css--tablet {
+  width: 462px;
+  height: 640px;
+  margin: -320px 0 0 -231px;
+  border-radius: 48px;
+  background: #050609;
+  transform: translateZ(7px);
+  box-shadow: 0 0 0 2px #6d6f7a, 0 40px 70px -20px rgba(30, 24, 92, 0.45);
+}
+
+.device-css--lid {
+  width: 600px;
+  height: 384px;
+  margin: -192px 0 0 -300px;
+  border-radius: 24px 24px 8px 8px;
+  background: #050609;
+  box-shadow: 0 0 0 1.5px #6d6f7a;
+}
+
+.device-css--base {
+  width: 600px;
+  height: 384px;
+  margin: -192px 0 0 -300px;
+  border-radius: 24px;
+  background:
+    linear-gradient(#5e606b, #5e606b) 50% 372px / 232px 1px no-repeat,
+    linear-gradient(#5e606b, #5e606b) 50% 230px / 232px 1px no-repeat,
+    linear-gradient(#14151a, #14151a) 50% 27px / 538px 185px no-repeat,
+    linear-gradient(#83858f, #6d6f7a);
+  box-shadow: 0 30px 60px -10px rgba(30, 24, 92, 0.4);
+}

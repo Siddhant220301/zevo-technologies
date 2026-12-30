@@ -260,6 +260,8 @@ export const CubeConfigSchema = z
     // The 3D phone stage (Admin → Theme → Phone)
     phone: z
       .object({
+        devices: z.array(z.enum(["phone", "tablet", "laptop"])).min(1).max(3).default(["phone"]),
+        deviceSeconds: z.number().int().min(0).max(30).default(7),
         finish: z.enum(["auto", "black", "natural"]).default("auto"),
         hoverLean: z.enum(["off", "gentle", "normal"]).default("gentle"),
         float: z.boolean().default(true),

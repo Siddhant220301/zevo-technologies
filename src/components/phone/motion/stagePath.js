@@ -1,3 +1,4 @@
+import { sizesBeside } from "../devices.js";
 import { clamp, ease, mix } from "./springs.js";
 
 // Where the phone belongs for every scroll position (desktop).
@@ -61,10 +62,13 @@ function freeColumn(el, side, W, H) {
     }
   }
 
+  const scale = clamp(Math.min((right - left - 12) / ROOM_W, height / ROOM_H), 0.5, maxScale(H));
   return {
     cx: (left + right) / 2,
     cy: top + height / 2,
-    scale: clamp(Math.min((right - left - 12) / ROOM_W, height / ROOM_H), 0.5, maxScale(H)),
+    scale,
+    // A laptop may reach a little into the gap beside the text
+    fits: sizesBeside(scale, right - left + 24, height),
   };
 }
 
@@ -112,6 +116,7 @@ export function buildStagePath({ appFor, contactDock }) {
         cx: f.left + f.width / 2,
         page: centre,
         scale,
+        fits: sizesBeside(scale, f.width - 24, ROOM_H * scale),
         yaw: -9,
         pitch: 2,
         roll: 0,
@@ -144,13 +149,15 @@ export function buildStagePath({ appFor, contactDock }) {
       const place = held
         ? { cy: s.top - sticky.getBoundingClientRect().top + s.height / 2 }
         : { page: s.top + window.scrollY + s.height / 2 };
+      const scale = clamp(Math.min((s.width - 8) / ROOM_W, s.height / (PHONE_H * 1.09)), 0.46, 0.92);
       rests.push({
         id,
         from,
         to,
         cx: s.left + s.width / 2,
         ...place,
-        scale: clamp(Math.min((s.width - 8) / ROOM_W, s.height / (PHONE_H * 1.09)), 0.46, 0.92),
+        scale,
+        fits: sizesBeside(scale, s.width + 24, s.height * 1.04),
         ...pose(1),
         small: true,
       });
@@ -230,6 +237,7 @@ function sampleRests(rests, scroll) {
     docked: false,
     gone: mix(a.gone || 0, b.gone || 0, e),
     small: e > 0.5 ? Boolean(b.small) : Boolean(a.small),
+    fits: e > 0.5 ? b.fits : a.fits,
     // Swings a little away from the visitor half-way across
     away: Math.sin(Math.PI * e) * crossing,
   };

@@ -6,20 +6,17 @@ import { Check, ClipboardList, CloudOff, CloudUpload, Home, MapPin, Navigation, 
 // Mobile apps: an offline-first field app (installable PWA) for a sales team.
 // Check-ins save on the phone and sync when the visitor taps the sync pill.
 // Store names are sample data.
-const STOPS = [
+export const STOPS = [
   { id: "shree", name: "Shree Traders", meta: "9:40 AM, order ₹18,400", x: 20, y: 72 },
   { id: "gupta", name: "Gupta Kirana Store", meta: "1.2 km, 4 min away", x: 50, y: 36 },
   { id: "metro", name: "Metro Pharma", meta: "3.8 km, 11 min away", x: 82, y: 60 },
 ];
 
-export default function MobilePwaApp({ onNotify }) {
+// The day's visits, shared with the tablet and laptop version
+export function useVisits(onNotify) {
   const [done, setDone] = useState(["shree"]);
   const [pending, setPending] = useState(1);
-  const [installed, setInstalled] = useState(false);
-
   const next = STOPS.find((s) => !done.includes(s.id));
-  const route = STOPS.map((s) => `${s.x},${s.y}`).join(" ");
-  const me = next || STOPS[STOPS.length - 1];
 
   const checkIn = () => {
     if (!next) return;
@@ -33,6 +30,41 @@ export default function MobilePwaApp({ onNotify }) {
     setPending(0);
     onNotify?.("Synced to the office");
   };
+
+  return { done, pending, next, checkIn, sync };
+}
+
+export function RouteMap({ done, next }) {
+  const route = STOPS.map((s) => `${s.x},${s.y}`).join(" ");
+  const me = next || STOPS[STOPS.length - 1];
+  return (
+    <div className="pa-map" aria-hidden="true">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+        <polyline
+          points={route}
+          fill="none"
+          stroke="var(--pa-accent)"
+          strokeWidth="1.6"
+          strokeDasharray="3 2.4"
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+      {STOPS.map((s) => (
+        <span
+          key={s.id}
+          className={`pa-pin ${done.includes(s.id) ? "is-done" : s.id === next?.id ? "" : "is-later"}`}
+          style={{ left: `${s.x}%`, top: `${s.y}%` }}
+        />
+      ))}
+      <span className="pa-me" style={{ left: `${me.x - 9}%`, top: `${me.y + 12}%` }} />
+    </div>
+  );
+}
+
+export default function MobilePwaApp({ onNotify }) {
+  const { done, pending, next, checkIn, sync } = useVisits(onNotify);
+  const [installed, setInstalled] = useState(false);
 
   const install = () => {
     setInstalled(true);
@@ -71,27 +103,7 @@ export default function MobilePwaApp({ onNotify }) {
           </div>
         )}
 
-        <div className="pa-map" aria-hidden="true">
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-            <polyline
-              points={route}
-              fill="none"
-              stroke="var(--pa-accent)"
-              strokeWidth="1.6"
-              strokeDasharray="3 2.4"
-              strokeLinecap="round"
-              vectorEffect="non-scaling-stroke"
-            />
-          </svg>
-          {STOPS.map((s) => (
-            <span
-              key={s.id}
-              className={`pa-pin ${done.includes(s.id) ? "is-done" : s.id === next?.id ? "" : "is-later"}`}
-              style={{ left: `${s.x}%`, top: `${s.y}%` }}
-            />
-          ))}
-          <span className="pa-me" style={{ left: `${me.x - 9}%`, top: `${me.y + 12}%` }} />
-        </div>
+        <RouteMap done={done} next={next} />
 
         <div className="pa-list">
           {STOPS.map((s) => {

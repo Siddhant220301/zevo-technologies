@@ -7,7 +7,7 @@ import { Pause, Play } from "lucide-react";
 // Product films: storyboards of three real projects, cut from their real
 // screens, with play and pause, a scrubber with chapter marks and a switch
 // between the wide format and the upright one for Reels.
-const CHAPTERS = [
+export const CHAPTERS = [
   {
     id: "erp",
     title: "IPS ERP",
@@ -30,13 +30,14 @@ const CHAPTERS = [
     src: "/photos/work-restaurant.jpg",
   },
 ];
-const CHAPTER_SECONDS = 10;
-const TOTAL = CHAPTERS.length * CHAPTER_SECONDS;
+export const CHAPTER_SECONDS = 10;
+export const TOTAL = CHAPTERS.length * CHAPTER_SECONDS;
 const TICK = 0.25;
 
-const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+export const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-export default function FilmReelApp({ onNotify, active = true }) {
+// The player, shared with the tablet and laptop version
+export function useFilm({ active, onNotify }) {
   const [playing, setPlaying] = useState(true);
   const [aspect, setAspect] = useState("wide");
   const [time, setTime] = useState(0);
@@ -72,6 +73,12 @@ export default function FilmReelApp({ onNotify, active = true }) {
     setAspect(next);
     onNotify?.(next === "wide" ? "Wide, for your website" : "Upright, for Reels");
   };
+
+  return { playing, aspect, time, index, chapter, progress, togglePlay, seek, jump, pickAspect };
+}
+
+export default function FilmReelApp({ onNotify, active = true }) {
+  const { playing, aspect, time, index, chapter, progress, togglePlay, seek, jump, pickAspect } = useFilm({ active, onNotify });
 
   return (
     <div className="pa-app pa-app--bare">

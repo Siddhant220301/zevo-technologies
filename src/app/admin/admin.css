@@ -1057,3 +1057,79 @@
 .adm-modal {
   animation: adm-modal-in 0.3s var(--adm-ease) both;
 }
+
+/* Theme → 3D Devices: which devices the website shows */
+.adm-devices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.adm-device {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 16px 14px 14px;
+  border: 1px solid var(--adm-border-strong);
+  border-radius: 12px;
+  background: var(--adm-surface);
+  color: var(--adm-text-muted);
+  text-align: left;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.adm-device:hover {
+  border-color: var(--adm-text-muted);
+}
+
+.adm-device strong {
+  margin-top: 9px;
+  font-size: 13.5px;
+  color: var(--adm-text);
+}
+
+.adm-device > span:last-child {
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.adm-device.is-on {
+  border-color: var(--adm-primary);
+  background: var(--adm-primary-soft);
+  color: var(--adm-primary);
+  box-shadow: inset 0 0 0 1px var(--adm-primary);
+}
+
+.adm-device.is-on > span:last-child {
+  color: var(--adm-text-muted);
+}
+
+.adm-device-tick {
+  position: absolute;
+  top: 11px;
+  right: 11px;
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border: 1.5px solid var(--adm-border-strong);
+  border-radius: 50%;
+  color: #fff;
+}
+
+.adm-device.is-on .adm-device-tick {
+  border-color: var(--adm-primary);
+  background: var(--adm-primary);
+}
+
+.adm-device[aria-disabled="true"] {
+  cursor: default !important;
+}
+
+@media (max-width: 640px) {
+  .adm-devices {
+    grid-template-columns: 1fr;
+  }
+}

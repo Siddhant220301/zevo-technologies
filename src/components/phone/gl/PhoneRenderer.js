@@ -1,6 +1,13 @@
 import { BODY, buildPhoneMesh } from "./phoneGeometry.js";
 import { BODY_FRAGMENT, BODY_VERTEX, SHADOW_FRAGMENT, SHADOW_VERTEX } from "./phoneShaders.js";
 
+// Tablet and laptop: deviceKits.js, fetched only when one is switched on
+const PHONE_KIT = {
+  build: buildPhoneMesh,
+  fragment: BODY_FRAGMENT,
+  size: { W: BODY.W, H: BODY.H, T: BODY.T },
+};
+
 // Distance of the eye from the page in CSS px. PhoneChassis sets the same
 // number as CSS `perspective`, which keeps the live screen inside the body.
 export const EYE = 1900;
@@ -59,6 +66,21 @@ export function poseMatrix(yaw, pitch, roll) {
   ];
 }
 
+// Column by column, like poseMatrix
+const mul = (a, b) =>
+  [0, 3, 6].flatMap((c) => [0, 1, 2].map((r) => a[r] * b[c] + a[r + 3] * b[c + 1] + a[r + 6] * b[c + 2]));
+const turnZ = (deg) => {
+  const c = Math.cos(deg * DEG);
+  const s = Math.sin(deg * DEG);
+  return [c, s, 0, -s, c, 0, 0, 0, 1];
+};
+const turnX = (deg) => {
+  const c = Math.cos(deg * DEG);
+  const s = Math.sin(deg * DEG);
+  return [1, 0, 0, 0, c, s, 0, -s, c];
+};
+const place = (m, p, at) => [0, 1, 2].map((r) => m[r] * p[0] + m[r + 3] * p[1] + m[r + 6] * p[2] + at[r]);
+
 function drawLogoMask(letters) {
   const canvas = document.createElement("canvas");
   canvas.width = 1024;
@@ -84,17 +106,26 @@ function drawLogoMask(letters) {
 }
 
 /**
- * Draws the phone's body, its reflections and its shadow on a transparent
- * canvas that lies over the live HTML screen. Plain WebGL 2, no library.
+ * Draws the body of the device on show, its reflections and its shadow on a
+ * transparent canvas that lies over the live HTML screen. Plain WebGL 2, no
+ * library.
+ *
+ *   first    the device to be ready with ("phone", "tablet" or "laptop")
+ *   prepare  gets another one ready in the background; has(id) tells when
  */
 export default class PhoneRenderer {
-  constructor(canvas, { letters = [], onLost, onReady, onFail } = {}) {
+  constructor(canvas, { letters = [], first = "phone", onLost, onReady, onFail, onKit } = {}) {
     this.canvas = canvas;
     this.letters = letters;
+    this.first = first;
     this.onReady = onReady;
     this.onFail = onFail;
+    this.onKit = onKit;
     this.ready = false;
     this.disposed = false;
+    this.wanted = new Set([first]);
+    this.kits = {};
+    this.run = 0;
     this.view = [1, 1];
     this.pollId = 0;
     const gl = canvas.getContext("webgl2", {
@@ -124,16 +155,58 @@ export default class PhoneRenderer {
 
   start() {
     const { gl } = this;
+    this.run += 1;
+    this.kits = {};
     this.parallel = gl.getExtension("KHR_parallel_shader_compile");
-    this.body = this.compile(BODY_VERTEX, BODY_FRAGMENT);
     this.shadow = this.compile(SHADOW_VERTEX, SHADOW_FRAGMENT);
 
-    const mesh = buildPhoneMesh();
-    this.indexCount = mesh.indices.length;
-    this.bodyShape = gl.createVertexArray();
-    gl.bindVertexArray(this.bodyShape);
-    this.vertexBuffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.vertexBuffer);
+    this.shadowShape = gl.createVertexArray();
+    gl.bindVertexArray(this.shadowShape);
+    this.quadBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.quadBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.bindVertexArray(null);
+
+    this.logo = this.texture(drawLogoMask(this.letters), 4);
+    this.wanted.forEach((id) => this.load(id));
+  }
+
+  prepare(id) {
+    if (this.wanted.has(id)) return;
+    this.wanted.add(id);
+    this.load(id);
+  }
+
+  has(id) {
+    return Boolean(this.kits[id]?.ready);
+  }
+
+  load(id) {
+    if (id === "phone") {
+      this.build(id, PHONE_KIT);
+      return;
+    }
+    const { run } = this;
+    import("./deviceKits.js")
+      .then(({ KITS }) => {
+        if (!this.disposed && run === this.run && KITS[id]) this.build(id, KITS[id]);
+      })
+      .catch((error) => {
+        if (id === this.first) this.onFail?.(error);
+      });
+  }
+
+  build(id, spec) {
+    const { gl } = this;
+    const kit = { id, spec, ...this.compile(BODY_VERTEX, spec.fragment) };
+    const mesh = spec.build();
+    kit.parts = mesh.parts;
+    kit.shape = gl.createVertexArray();
+    gl.bindVertexArray(kit.shape);
+    kit.vertexBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, kit.vertexBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, mesh.vertices, gl.STATIC_DRAW);
     const stride = 9 * 4;
     [
@@ -145,30 +218,27 @@ export default class PhoneRenderer {
       gl.enableVertexAttribArray(slot);
       gl.vertexAttribPointer(slot, size, gl.FLOAT, false, stride, offset);
     });
-    this.indexBuffer = gl.createBuffer();
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.indexBuffer);
+    kit.indexBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, kit.indexBuffer);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW);
-
-    this.shadowShape = gl.createVertexArray();
-    gl.bindVertexArray(this.shadowShape);
-    this.quadBuffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.quadBuffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.bindVertexArray(null);
+    kit.art = spec.art ? this.texture(spec.art(), 8) : null;
+    this.kits[id] = kit;
+    this.poll();
+  }
 
-    this.logo = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, this.logo);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, drawLogoMask(this.letters));
+  texture(image, sharpness) {
+    const { gl } = this;
+    const texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     const aniso = gl.getExtension("EXT_texture_filter_anisotropic");
-    if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4);
-
-    this.poll();
+    if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, sharpness);
+    return texture;
   }
 
   compile(vertexSource, fragmentSource) {
@@ -185,41 +255,47 @@ export default class PhoneRenderer {
       return shader;
     });
     gl.linkProgram(program);
-    return { program, shaders, uniforms: {} };
+    return { program, shaders, uniforms: {}, ready: false, failed: false };
   }
 
   // Shaders compile on another thread where the browser allows it; the page
   // is never held up waiting for them
   poll() {
+    cancelAnimationFrame(this.pollId);
     if (this.disposed) return;
     const { gl, parallel } = this;
-    const all = [this.body, this.shadow];
-    if (parallel && !all.every((p) => gl.getProgramParameter(p.program, parallel.COMPLETION_STATUS_KHR))) {
-      this.pollId = requestAnimationFrame(() => this.poll());
-      return;
-    }
-    if (gl.isContextLost()) return;
-    const broken = all.find((p) => !gl.getProgramParameter(p.program, gl.LINK_STATUS));
-    if (broken) {
-      const log = broken.shaders.map((s) => gl.getShaderInfoLog(s)).join("\n") || gl.getProgramInfoLog(broken.program);
-      this.onFail?.(new Error(`Phone shader: ${log}`));
-      return;
-    }
+    const all = [this.shadow, ...Object.values(this.kits)];
     all.forEach((p) => {
+      if (p.ready || p.failed) return;
+      if (parallel && !gl.getProgramParameter(p.program, parallel.COMPLETION_STATUS_KHR)) return;
+      if (gl.isContextLost()) return;
+      if (!gl.getProgramParameter(p.program, gl.LINK_STATUS)) {
+        p.failed = true;
+        const log = p.shaders.map((s) => gl.getShaderInfoLog(s)).join("\n") || gl.getProgramInfoLog(p.program);
+        if (p === this.shadow || p.id === this.first) this.onFail?.(new Error(`Device shader: ${log}`));
+        return;
+      }
       p.shaders.forEach((s) => gl.deleteShader(s));
       const total = gl.getProgramParameter(p.program, gl.ACTIVE_UNIFORMS);
       for (let i = 0; i < total; i++) {
         const { name } = gl.getActiveUniform(p.program, i);
         p.uniforms[name] = gl.getUniformLocation(p.program, name);
       }
+      p.ready = true;
+      if (this.ready && p.id) this.onKit?.(p.id);
     });
-    this.ready = true;
-    // Shaders the browser has cached are ready at once, while this object is
-    // still being constructed: so it passes itself along
-    this.onReady?.(this);
+    if (!this.ready && this.shadow.ready && this.has(this.first)) {
+      this.ready = true;
+      // Shaders the browser has cached are ready at once, while this object is
+      // still being constructed: so it passes itself along
+      this.onReady?.(this);
+    }
+    if (!gl.isContextLost() && all.some((p) => !p.ready && !p.failed)) {
+      this.pollId = requestAnimationFrame(() => this.poll());
+    }
   }
 
-  /** Size of the canvas in the phone's own px, and real pixels per px */
+  /** Size of the canvas in the device's own px, and real pixels per px */
   resize(width, height, density) {
     const { canvas, gl } = this;
     this.view = [width / 2, height / 2];
@@ -234,12 +310,62 @@ export default class PhoneRenderer {
     gl.viewport(0, 0, w, h);
   }
 
+  // Where the shadow falls: its middle, half its size and which way is up.
+  // One box for a slab (phone, tablet), two for a laptop: lid and base.
+  shadows(kit, m, at, lid, tumble) {
+    const { W, H, T } = kit.spec.size;
+    if (!lid) {
+      const near = EYE / (EYE - at[2]);
+      const l = Math.hypot(m[3], m[4]) || 1;
+      const up = [m[3] / l, m[4] / l];
+      const across = [up[1], -up[0]];
+      const along = (i, d) => Math.abs(m[i] * d[0] + m[i + 1] * d[1]);
+      return [
+        {
+          up,
+          centre: [at[0] * near, at[1] * near],
+          half: [((W / 2) * along(0, across) + T * along(6, across)) * near, ((H / 2) * along(3, up) + T * along(6, up)) * near],
+        },
+      ];
+    }
+    const up = [-Math.sin(tumble * DEG), Math.cos(tumble * DEG)];
+    const across = [up[1], -up[0]];
+    const box = (corners) => {
+      const flat = corners.map((p) => {
+        const near = EYE / (EYE - p[2]);
+        return [(p[0] * across[0] + p[1] * across[1]) * near, (p[0] * up[0] + p[1] * up[1]) * near];
+      });
+      const [low, high] = [Math.min, Math.max].map((pick) => [0, 1].map((i) => pick(...flat.map((q) => q[i]))));
+      const [a, u] = [0, 1].map((i) => (low[i] + high[i]) / 2);
+      return {
+        up,
+        centre: [across[0] * a + up[0] * u, across[1] * a + up[1] * u],
+        half: [Math.max(16, (high[0] - low[0]) / 2), Math.max(16, (high[1] - low[1]) / 2)],
+      };
+    };
+    return [
+      box(kit.spec.lid.map((p) => place(lid.m, p, lid.at))),
+      box(kit.spec.base.map((p) => place(m, p, at))),
+    ];
+  }
+
+  /**
+   * One frame. pose: x y z yaw pitch roll as in the CSS transform, plus
+   *   device  which body            tumble  turn of the whole thing on screen
+   *   lid     how far a laptop is open, in degrees
+   *   rise    how far it is lifted along its own height (px)
+   */
   draw(pose) {
     if (!this.ready) return false;
-    const { gl, body, shadow, view } = this;
-    const { x = 0, y = 0, z = 0, yaw = 0, pitch = 0, roll = 0 } = pose;
+    const { gl, shadow, view } = this;
+    const kit = this.kits[pose.device || this.first];
+    if (!kit?.ready) return false;
+    const { x = 0, y = 0, z = 0, yaw = 0, pitch = 0, roll = 0, tumble = 0, rise = 0 } = pose;
     const night = pose.night || 0;
-    const m = poseMatrix(yaw, pitch, roll);
+    const m = tumble ? mul(turnZ(tumble), poseMatrix(yaw, pitch, roll)) : poseMatrix(yaw, pitch, roll);
+    const at = rise ? place(m, [0, -rise, 0], [x, y, z]) : [x, y, z];
+    const { hinge } = kit.spec;
+    const lid = hinge ? { m: mul(m, turnX((pose.lid ?? 109) - 90)), at: place(m, [0, hinge.Y, hinge.Z], at) } : null;
 
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -247,35 +373,32 @@ export default class PhoneRenderer {
     /* Shadow first: the body is then written over it */
     const strength = (pose.shadow ?? 1) * mix(1, 0.9, night);
     if (strength > 0.01) {
-      const near = EYE / (EYE - z);
-      const l = Math.hypot(m[3], m[4]) || 1;
-      const up = [m[3] / l, m[4] / l];
-      const across = [up[1], -up[0]];
-      const along = (i, d) => Math.abs(m[i] * d[0] + m[i + 1] * d[1]);
-      const halfW = ((BODY.W / 2) * along(0, across) + BODY.T * along(6, across)) * near;
-      const halfH = ((BODY.H / 2) * along(3, up) + BODY.T * along(6, up)) * near;
-      const lift = pose.lift ?? 1;
       const u = shadow.uniforms;
       gl.useProgram(shadow.program);
       gl.bindVertexArray(this.shadowShape);
       gl.disable(gl.DEPTH_TEST);
       gl.uniform2f(u.uView, view[0], view[1]);
-      gl.uniform2f(u.uCentre, x * near, y * near);
-      gl.uniform2f(u.uHalf, halfW, halfH);
-      gl.uniform2f(u.uAxis, up[0], up[1]);
       gl.uniform3fv(u.uTint, mixColour(SHADE.day, SHADE.night, night));
-      gl.uniform1f(u.uStrength, strength);
-      gl.uniform1f(u.uLift, lift);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.uniform1f(u.uLift, pose.lift ?? 1);
+      this.shadows(kit, m, at, lid, tumble).forEach(({ up, centre, half }, i, all) => {
+        if (i > 0) {
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        }
+        gl.uniform1f(u.uStrength, all.length > 1 ? strength * 0.7 : strength);
+        gl.uniform2f(u.uCentre, centre[0], centre[1]);
+        gl.uniform2f(u.uHalf, half[0], half[1]);
+        gl.uniform2f(u.uAxis, up[0], up[1]);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      });
+      gl.disable(gl.BLEND);
     }
 
-    const u = body.uniforms;
-    gl.useProgram(body.program);
-    gl.bindVertexArray(this.bodyShape);
+    const u = kit.uniforms;
+    gl.useProgram(kit.program);
+    gl.bindVertexArray(kit.shape);
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LESS);
-    gl.uniformMatrix3fv(u.uRot, false, m);
-    gl.uniform3f(u.uPos, x, y, z);
     gl.uniform2f(u.uView, view[0], view[1]);
     gl.uniform1f(u.uEye, EYE);
     gl.uniform1f(u.uFinish, pose.finish || 0);
@@ -286,10 +409,21 @@ export default class PhoneRenderer {
     gl.uniform3fv(u.uWindow, mixColour(DAY.window, NIGHT.window, night));
     gl.uniform3fv(u.uSky, mixColour(DAY.sky, NIGHT.sky, night));
     gl.uniform3fv(u.uFloor, mixColour(DAY.floor, NIGHT.floor, night));
+    if (kit.art) {
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, kit.art);
+      gl.uniform1i(u.uArt, 1);
+      gl.uniform1f(u.uGlow, (pose.screenOn ?? 1) * mix(0.55, 1, night));
+    }
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.logo);
     gl.uniform1i(u.uLogo, 0);
-    gl.drawElements(gl.TRIANGLES, this.indexCount, gl.UNSIGNED_SHORT, 0);
+    kit.parts.forEach((part) => {
+      const moved = part.name === "lid" && lid;
+      gl.uniformMatrix3fv(u.uRot, false, moved ? lid.m : m);
+      gl.uniform3fv(u.uPos, moved ? lid.at : at);
+      gl.drawElements(gl.TRIANGLES, part.count, gl.UNSIGNED_SHORT, part.first * 2);
+    });
     gl.bindVertexArray(null);
     return true;
   }
@@ -301,9 +435,16 @@ export default class PhoneRenderer {
     this.canvas.removeEventListener("webglcontextlost", this.handleLost);
     this.canvas.removeEventListener("webglcontextrestored", this.handleRestored);
     const { gl } = this;
-    [this.vertexBuffer, this.indexBuffer, this.quadBuffer].forEach((b) => gl.deleteBuffer(b));
-    [this.bodyShape, this.shadowShape].forEach((a) => gl.deleteVertexArray(a));
+    Object.values(this.kits).forEach((kit) => {
+      gl.deleteBuffer(kit.vertexBuffer);
+      gl.deleteBuffer(kit.indexBuffer);
+      gl.deleteVertexArray(kit.shape);
+      if (kit.art) gl.deleteTexture(kit.art);
+      gl.deleteProgram(kit.program);
+    });
+    gl.deleteBuffer(this.quadBuffer);
+    gl.deleteVertexArray(this.shadowShape);
     gl.deleteTexture(this.logo);
-    [this.body, this.shadow].forEach((p) => p && gl.deleteProgram(p.program));
+    if (this.shadow) gl.deleteProgram(this.shadow.program);
   }
 }

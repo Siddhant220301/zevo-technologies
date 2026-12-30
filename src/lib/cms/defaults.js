@@ -117,6 +117,11 @@ export const DEFAULT_SMALL_CUBE_PALETTE = [
 // The 3D phone stage (Admin → Theme → Phone). Stored inside cube_config, so
 // older saved themes keep working and no database change is needed.
 export const DEFAULT_PHONE_CONFIG = {
+  // Which devices the stage shows, one at a time: phone | tablet | laptop
+  devices: ["phone"],
+  // With several: on the first screen they also take turns, every so many
+  // seconds (0 = only while scrolling)
+  deviceSeconds: 7,
   // auto = Space Black on light sections, Natural Titanium on dark ones
   finish: "auto",
   // How much the phone leans after the cursor: off | gentle | normal

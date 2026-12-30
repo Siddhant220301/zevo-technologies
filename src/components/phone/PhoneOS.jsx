@@ -32,8 +32,24 @@ function readIstTime() {
   }
 }
 
+// The time in India, as every device on the stage shows it
+export function useClock(active) {
+  const [clock, setClock] = useState("9:41");
+  useEffect(() => {
+    if (!active) return undefined;
+    const sync = () => setClock(readIstTime());
+    const first = window.setTimeout(sync, 0);
+    const timer = window.setInterval(sync, 15000);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(timer);
+    };
+  }, [active]);
+  return clock;
+}
+
 // Status bar glyphs: signal bars, Wi-Fi arcs, battery
-function StatusIcons() {
+export function StatusIcons() {
   return (
     <span className="pa-status-icons" aria-hidden="true">
       <svg width="15" height="10" viewBox="0 0 15 10" fill="currentColor">
@@ -119,7 +135,7 @@ function PhoneOS({
   onUserInteract,
   onNotify,
 }) {
-  const [clock, setClock] = useState("9:41");
+  const clock = useClock(active);
   const position = appPosition(screen, faceIndex, erpPortal);
   const [shown, setShown] = useState({
     app: { position, screen, face: faceIndex, erpPortal },
@@ -141,17 +157,6 @@ function PhoneOS({
     const id = window.setTimeout(() => setShown((s) => ({ ...s, leaving: null })), SWIPE_MS);
     return () => window.clearTimeout(id);
   }, [shown.leaving]);
-
-  useEffect(() => {
-    if (!active) return undefined;
-    const sync = () => setClock(readIstTime());
-    const first = window.setTimeout(sync, 0);
-    const timer = window.setInterval(sync, 15000);
-    return () => {
-      window.clearTimeout(first);
-      window.clearInterval(timer);
-    };
-  }, [active]);
 
   const { app, leaving, direction } = shown;
   const statusLight = isDark || (app.screen !== "enquiry" && LIGHT_STATUS_FACES.has(app.face));

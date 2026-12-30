@@ -1,21 +1,35 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Moon, RotateCcw, Sun } from "lucide-react";
+import { Check, Laptop, Moon, RotateCcw, Smartphone, Sun, Tablet } from "lucide-react";
 import "@/components/phone/phone.css";
 import PhoneChassis from "@/components/phone/PhoneChassis";
 import PhoneDock from "@/components/phone/PhoneDock";
 import PhoneOS, { PhoneDynamicIsland } from "@/components/phone/PhoneOS";
+import { DEVICES, LAPTOP_STANCE, deviceFor, pickDevices } from "@/components/phone/devices.js";
+import WideScreen from "@/components/phone/screens/WideScreen";
 import { VIEW_H, VIEW_W } from "@/components/phone/motion/usePhoneMotion.js";
 import { ENQUIRY_INDEX, HOME_SECTION_APPS, HOME_SECTION_NAMES, PHONE_APPS } from "@/components/phone/phoneData";
 import { DEFAULT_DIE_FACE_COLORS, DEFAULT_PHONE_CONFIG } from "@/lib/cms/defaults";
 
-// Admin → Theme → Phone: everything about the 3D phone on the website, with
-// a live preview built from the same parts as the site's phone.
+// Admin → Theme → 3D Devices: which devices the website shows, and everything
+// about them, with a live preview built from the same parts as the site's.
+const DEVICE_CARDS = {
+  phone: { Icon: Smartphone, hint: "Apps in the hand, WhatsApp, field work" },
+  tablet: { Icon: Tablet, hint: "Product films, restaurant orders" },
+  laptop: { Icon: Laptop, hint: "ERP dashboards, websites" },
+};
+const TURNS = [
+  { value: 0, label: "Only while visitors scroll" },
+  { value: 5, label: "Scrolling, and every 5 seconds" },
+  { value: 7, label: "Scrolling, and every 7 seconds" },
+  { value: 10, label: "Scrolling, and every 10 seconds" },
+  { value: 15, label: "Scrolling, and every 15 seconds" },
+];
 const FINISHES = [
-  { id: "auto", label: "Automatic", hint: "Space Black on light sections, Natural Titanium on dark ones" },
-  { id: "black", label: "Space Black", hint: "Always the dark titanium" },
-  { id: "natural", label: "Natural Titanium", hint: "Always the light titanium" },
+  { id: "auto", label: "Automatic", hint: "Dark metal on light sections, light metal on dark ones" },
+  { id: "black", label: "Space Black", hint: "Always the dark metal" },
+  { id: "natural", label: "Natural Titanium", hint: "Always the light metal (silver on tablet and laptop)" },
 ];
 const LEANS = [
   { id: "off", label: "Still" },
@@ -23,7 +37,7 @@ const LEANS = [
   { id: "normal", label: "Lively" },
 ];
 
-function PhonePreview({ phone, previewApp, onPreviewApp, previewDark, yaw, showCue }) {
+function PhonePreview({ phone, devices, device, onDevice, previewApp, onPreviewApp, previewDark, yaw, showCue }) {
   const chassisRef = useRef(null);
   const rendererRef = useRef(null);
   const fallbackRef = useRef(null);
@@ -31,19 +45,35 @@ function PhonePreview({ phone, previewApp, onPreviewApp, previewDark, yaw, showC
 
   // The site's stage normally sets the pose; here a slider does
   useEffect(() => {
-    const pose = { yaw, pitch: 4, roll: 0 };
-    if (chassisRef.current) chassisRef.current.style.transform = `rotateY(${yaw}deg) rotateX(4deg)`;
+    const laptop = device === "laptop";
+    const pose = { device, yaw, pitch: laptop ? -13 : 4, roll: 0, lid: LAPTOP_STANCE.OPEN };
+    if (chassisRef.current) chassisRef.current.style.transform = `rotateY(${yaw}deg) rotateX(${pose.pitch}deg)`;
     const natural = phone.finish === "natural" || (phone.finish !== "black" && previewDark);
-    const renderer = rendererRef.current;
-    if (renderer?.ready) {
+    let waiting = 0;
+    const draw = () => {
+      const renderer = rendererRef.current;
+      if (!renderer?.ready) {
+        fallbackRef.current?.update(pose);
+        return;
+      }
+      renderer.prepare(device);
+      // Another device's body needs a moment the first time
+      if (!renderer.has(device)) {
+        waiting = requestAnimationFrame(draw);
+        return;
+      }
       renderer.resize(VIEW_W, VIEW_H, Math.min(window.devicePixelRatio || 1, 2) * 1.2);
       renderer.draw({ ...pose, finish: natural ? 1 : 0, night: previewDark ? 1 : 0, screenOn: 1, glass: 0.08 });
-    } else {
-      fallbackRef.current?.update(pose);
-    }
-  }, [yaw, body, previewDark, phone.finish]);
+    };
+    draw();
+    return () => cancelAnimationFrame(waiting);
+  }, [device, yaw, body, previewDark, phone.finish]);
 
   const isEnquiry = previewApp === ENQUIRY_INDEX;
+  const wide = (id) =>
+    device === id ? (
+      <WideScreen device={id} faceIndex={isEnquiry ? 0 : previewApp} screen={isEnquiry ? "enquiry" : "app"} isDark={previewDark} />
+    ) : null;
 
   return (
     <div
@@ -55,14 +85,24 @@ function PhonePreview({ phone, previewApp, onPreviewApp, previewDark, yaw, showC
         borderRadius: 14,
         background: previewDark
           ? "radial-gradient(60% 50% at 50% 42%, #1b2142 0%, #0b0d14 70%)"
-          : "radial-gradient(60% 50% at 50% 42%, #ffffff 0%, #ddd6c8 75%)",
+          : "radial-gradient(60% 50% at 50% 42%, #ffffff 0%, #dfdafb 80%)",
       }}
     >
-      <div style={{ transform: "scale(0.76)", transformOrigin: "top center", marginTop: 26 }}>
+      <div
+        style={{
+          transform: `scale(${device === "laptop" ? 0.66 : 0.76})`,
+          transformOrigin: "top center",
+          marginTop: device === "laptop" ? 62 : 26,
+        }}
+      >
         <div className={`phone-stage-rig ${previewDark ? "is-dark" : "is-light"}`} data-arrived="" style={{ opacity: 1 }}>
           <PhoneChassis
             isDark={previewDark}
             finish={phone.finish}
+            devices={devices}
+            device={device}
+            tablet={wide("tablet")}
+            laptop={wide("laptop")}
             chassisRef={chassisRef}
             rendererRef={rendererRef}
             fallbackRef={fallbackRef}
@@ -77,7 +117,10 @@ function PhonePreview({ phone, previewApp, onPreviewApp, previewDark, yaw, showC
               active={previewApp}
               labels={phone.appLabels}
               onApp={onPreviewApp}
-              onEnquiry={() => onPreviewApp(ENQUIRY_INDEX)}
+              onEnquiry={device === "laptop" ? undefined : () => onPreviewApp(ENQUIRY_INDEX)}
+              devices={devices}
+              device={device}
+              onDevice={onDevice}
             />
           )}
         </div>
@@ -88,7 +131,7 @@ function PhonePreview({ phone, previewApp, onPreviewApp, previewDark, yaw, showC
 
 function Toggle({ checked, onChange, label, hint }) {
   return (
-    <label className="adm-row" style={{ gap: 10, alignItems: "flex-start", cursor: "pointer" }}>
+    <label className="adm-row" style={{ gap: 10, alignItems: "flex-start", flexWrap: "nowrap", cursor: "pointer" }}>
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} style={{ marginTop: 3 }} />
       <span>
         <strong style={{ fontSize: 13 }}>{label}</strong>
@@ -108,7 +151,22 @@ export default function PhoneStudioPanel({ phone: rawPhone, faces, onChange, onF
   const [previewDark, setPreviewDark] = useState(false);
   const [yaw, setYaw] = useState(-18);
   const [showCue, setShowCue] = useState(false);
+  const devices = pickDevices(phone.devices);
+  const [previewDevice, setPreviewDevice] = useState(devices[0]);
+  const shownDevice = devices.includes(previewDevice) ? previewDevice : devices[0];
   const faceList = Array.isArray(faces) && faces.length === 6 ? faces : DEFAULT_DIE_FACE_COLORS;
+
+  const showOn = (id) => {
+    setPreviewDevice(id);
+    if (id === "laptop" && previewApp === ENQUIRY_INDEX) setPreviewApp(0);
+  };
+
+  const toggleDevice = (id) => {
+    const on = devices.includes(id);
+    if (on && devices.length === 1) return;
+    onChange({ devices: pickDevices(on ? devices.filter((d) => d !== id) : [...devices, id]) });
+    showOn(on ? devices.find((d) => d !== id) : id);
+  };
 
   const setSectionApp = (key, value) => {
     const next = { ...(phone.sectionApps || {}) };
@@ -132,14 +190,66 @@ export default function PhoneStudioPanel({ phone: rawPhone, faces, onChange, onF
   return (
     <div className="adm-grid-2" style={{ alignItems: "start" }}>
       <div className="adm-stack" style={{ gap: 14 }}>
-        <div className="adm-card adm-stack" style={{ gap: 12 }}>
+        <div className="adm-card adm-stack" style={{ gap: 14 }}>
           <div className="adm-row" style={{ justifyContent: "space-between" }}>
-            <h2 className="adm-card-title">Finish</h2>
+            <h2 className="adm-card-title">Devices on the website</h2>
             <button type="button" className="adm-btn adm-btn-sm" onClick={onReset}>
               <RotateCcw size={13} />
-              <span>Phone defaults</span>
+              <span>All defaults</span>
             </button>
           </div>
+          <div className="adm-devices" role="group" aria-label="Devices on the website">
+            {DEVICES.map(({ id, name }) => {
+              const { Icon, hint } = DEVICE_CARDS[id];
+              const on = devices.includes(id);
+              const last = on && devices.length === 1;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className={`adm-device ${on ? "is-on" : ""}`}
+                  aria-pressed={on}
+                  aria-disabled={last}
+                  title={last ? "At least one device stays on" : undefined}
+                  onClick={() => toggleDevice(id)}
+                >
+                  <span className="adm-device-tick" aria-hidden="true">
+                    {on && <Check size={11} strokeWidth={3.4} />}
+                  </span>
+                  <Icon size={30} strokeWidth={1.4} />
+                  <strong>{name}</strong>
+                  <span>{hint}</span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="adm-hint" style={{ margin: 0 }}>
+            {devices.length === 1
+              ? `Only the ${DEVICES.find((d) => d.id === devices[0]).name.toLowerCase()} is shown, everywhere on the site. Tick more to have them take turns.`
+              : "One device at a time. Each product opens on the device it is used on, and the devices turn into each other as visitors scroll. Visitors can also switch with the small icons under the device."}
+            {deviceFor(ENQUIRY_INDEX, devices) ? "" : " A laptop cannot hold the enquiry form, so the contact section shows the page's own form."}
+          </p>
+          {devices.length > 1 && (
+            <div className="adm-field">
+              <span className="adm-label">When they change</span>
+              <select
+                className="adm-select"
+                value={String(phone.deviceSeconds)}
+                onChange={(e) => onChange({ deviceSeconds: Number(e.target.value) })}
+              >
+                {TURNS.map((t) => (
+                  <option key={t.value} value={t.value}>
+                    {t.label}
+                    {t.value ? ", on the first screen" : ""}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
+
+        <div className="adm-card adm-stack" style={{ gap: 12 }}>
+          <h2 className="adm-card-title">Finish</h2>
           <div className="adm-segment">
             {FINISHES.map((f) => (
               <button key={f.id} type="button" className={phone.finish === f.id ? "is-active" : ""} onClick={() => onChange({ finish: f.id })}>
@@ -177,8 +287,8 @@ export default function PhoneStudioPanel({ phone: rawPhone, faces, onChange, onF
           <Toggle
             checked={phone.contactDock}
             onChange={(v) => onChange({ contactDock: v })}
-            label="The phone holds the enquiry form on computers"
-            hint="The phone takes the form's place, holds still and sends real enquiries (they arrive in Enquiries). Phones and tablets always get the page form. Off: the page form shows and the phone steps aside."
+            label="The device holds the enquiry form on computers"
+            hint="The smartphone (or the tablet, if the smartphone is off) takes the form's place, holds still and sends real enquiries (they arrive in Enquiries). Visitors on phones and tablets always get the page form. Off: the page form shows and the device steps aside."
           />
         </div>
 
@@ -275,6 +385,9 @@ export default function PhoneStudioPanel({ phone: rawPhone, faces, onChange, onF
           </div>
           <PhonePreview
             phone={phone}
+            devices={devices}
+            device={shownDevice}
+            onDevice={showOn}
             previewApp={previewApp}
             onPreviewApp={setPreviewApp}
             previewDark={previewDark}
@@ -282,7 +395,7 @@ export default function PhoneStudioPanel({ phone: rawPhone, faces, onChange, onF
             showCue={showCue}
           />
           <div className="adm-field">
-            <span className="adm-label">Turn the phone ({yaw}°)</span>
+            <span className="adm-label">Turn it round ({yaw}°)</span>
             <input type="range" min={-180} max={180} step={1} value={yaw} onChange={(e) => setYaw(Number(e.target.value))} />
           </div>
           <div className="adm-row" style={{ gap: 8 }}>
@@ -297,7 +410,7 @@ export default function PhoneStudioPanel({ phone: rawPhone, faces, onChange, onF
             </button>
           </div>
           <p className="adm-hint" style={{ margin: 0 }}>
-            The preview uses the same phone as the website. Tap the switcher or the apps to try them.
+            The preview uses the same devices as the website. Tap the icons or the apps to try them.
           </p>
         </div>
       </div>

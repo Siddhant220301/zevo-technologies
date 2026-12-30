@@ -6,7 +6,7 @@ import { Banknote, Check, CreditCard, Minus, Plus, QrCode, Smartphone, Zap } fro
 // Restaurant SaaS: a guest orders by QR, the ticket reaches the kitchen
 // screen in under 5 seconds, and the bill carries 5% GST (2.5% CGST + 2.5%
 // SGST) with UPI, card or cash. Until the visitor taps, it walks the flow.
-const MENU = [
+export const MENU = [
   { id: "paneer", name: "Paneer Tikka", price: 280 },
   { id: "dal", name: "Dal Makhani", price: 240 },
   { id: "naan", name: "Butter Naan", price: 60 },
@@ -18,21 +18,22 @@ const VIEWS = [
   { id: "kitchen", label: "Kitchen", title: "Kitchen screen" },
   { id: "bill", label: "Bill", title: "Table 7, bill" },
 ];
-const PAY = [
+export const PAY = [
   { id: "upi", label: "UPI", Icon: Smartphone },
   { id: "card", label: "Card", Icon: CreditCard },
   { id: "cash", label: "Cash", Icon: Banknote },
 ];
-const OTHER_TICKETS = [
+export const OTHER_TICKETS = [
   { table: "T3", time: "6:12", items: ["2 × Veg Biryani", "1 × Raita"], state: "Cooking", tone: "is-orange" },
   { table: "T9", time: "2:40", items: ["3 × Masala Dosa"], state: "Cooking", tone: "is-orange" },
   { table: "T5", time: "9:05", items: ["1 × Thali", "2 × Lassi"], state: "Ready", tone: "is-green", ready: true },
 ];
 
-const money = (n) => (Number.isInteger(n) ? `₹${n}` : `₹${n.toFixed(2)}`);
-const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+export const money = (n) => (Number.isInteger(n) ? `₹${n}` : `₹${n.toFixed(2)}`);
+export const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
-export default function RestaurantPosApp({ onNotify, active = true }) {
+// One table's order, shared with the tablet and laptop version
+export function useTable({ active, onNotify }) {
   const [view, setView] = useState("order");
   const [manual, setManual] = useState(false);
   const [qty, setQty] = useState({ paneer: 1, dal: 1, naan: 4, biryani: 0, lassi: 2 });
@@ -87,6 +88,18 @@ export default function RestaurantPosApp({ onNotify, active = true }) {
     const method = PAY.find((p) => p.id === pay)?.label || "UPI";
     onNotify?.(`${money(total)} paid by ${method}`);
   };
+  const choosePay = (id) => {
+    setManual(true);
+    setPay(id);
+    setPaid(false);
+  };
+
+  return { view, current, qty, lines, subtotal, cgst, total, sent, elapsed, pay, paid, go, change, send, collect, choosePay };
+}
+
+export default function RestaurantPosApp({ onNotify, active = true }) {
+  const { view, current, qty, lines, subtotal, cgst, total, sent, elapsed, pay, paid, go, change, send, collect, choosePay } =
+    useTable({ active, onNotify });
 
   return (
     <div className="pa-app" data-accent="orange">
@@ -234,11 +247,7 @@ export default function RestaurantPosApp({ onNotify, active = true }) {
                   key={id}
                   type="button"
                   className={pay === id ? "is-on" : ""}
-                  onClick={() => {
-                    setManual(true);
-                    setPay(id);
-                    setPaid(false);
-                  }}
+                  onClick={() => choosePay(id)}
                   style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 4 }}
                 >
                   <Icon size={11} />

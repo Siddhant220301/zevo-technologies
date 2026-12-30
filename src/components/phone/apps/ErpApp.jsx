@@ -18,31 +18,31 @@ import {
 // IPS ERP (live university ERP): attendance against the 75% exam rule for
 // MBA, BBA and BCA classes, plus the 72-question career test.
 // Doorbeen (catering ERP): one P&L per brand. Figures are sample data.
-const EXAM_LINE = 75;
+export const EXAM_LINE = 75;
 
-const CLASSES = [
+export const CLASSES = [
   { code: "MBA", name: "Core Finance, Sec A", present: 31, total: 38 },
   { code: "BBA", name: "Business Operations", present: 22, total: 30 },
   { code: "BCA", name: "Systems Lab, Batch 2", present: 32, total: 36 },
 ];
 
-const BRANDS = [
+export const BRANDS = [
   { id: "outdoors", name: "DB Outdoors", revenue: 482000, food: 31, staff: 18, week: [52, 64, 48, 70, 88, 96, 74] },
   { id: "flatbreads", name: "Flatbreads", revenue: 136000, food: 28, staff: 21, week: [40, 46, 44, 52, 61, 72, 58] },
   { id: "rotirasta", name: "Roti Rasta Aur Jaipur", revenue: 214000, food: 33, staff: 19, week: [48, 50, 57, 55, 69, 80, 66] },
 ];
 
-const EVENTS = [
+export const EVENTS = [
   { title: "Wedding reception", meta: "DB Outdoors, 450 guests, Sat", pill: "Confirmed", tone: "is-green" },
   { title: "Corporate lunch", meta: "Flatbreads, 120 boxes, Mon", pill: "Menu sent", tone: "is-orange" },
 ];
 
-const WEEK_DAYS = ["M", "T", "W", "T", "F", "S", "S"];
+export const WEEK_DAYS = ["M", "T", "W", "T", "F", "S", "S"];
 
-const pct = (a, b) => Math.round((a / b) * 100);
-const inr = (n) => (n >= 100000 ? `₹${(n / 100000).toFixed(2)} L` : `₹${(n / 1000).toFixed(1)}k`);
+export const pct = (a, b) => Math.round((a / b) * 100);
+export const inr = (n) => (n >= 100000 ? `₹${(n / 100000).toFixed(2)} L` : `₹${(n / 1000).toFixed(1)}k`);
 
-function Ring({ value }) {
+export function Ring({ value }) {
   const r = 26;
   const c = 2 * Math.PI * r;
   return (
@@ -66,7 +66,8 @@ function Ring({ value }) {
   );
 }
 
-function IpsScreen({ onNotify }) {
+// Today's register, shared with the tablet and laptop version of the screen
+export function useRegister(onNotify) {
   const [classes, setClasses] = useState(CLASSES);
   const present = classes.reduce((s, c) => s + c.present, 0);
   const total = classes.reduce((s, c) => s + c.total, 0);
@@ -78,6 +79,12 @@ function IpsScreen({ onNotify }) {
     );
     onNotify?.(`Marked present in ${code}`);
   };
+
+  return { classes, present, total, campus, markPresent };
+}
+
+function IpsScreen({ onNotify }) {
+  const { classes, present, total, campus, markPresent } = useRegister(onNotify);
 
   return (
     <>

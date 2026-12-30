@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import dynamic from "next/dynamic";
 import PhoneChassis from "@/components/phone/PhoneChassis";
 import PhoneDock from "@/components/phone/PhoneDock";
 import PhoneOS, { PhoneDynamicIsland } from "@/components/phone/PhoneOS";
@@ -12,11 +13,16 @@ import {
   WORK_TO_PHONE_CONTEXT,
   appPosition,
 } from "@/components/phone/phoneData";
+import { deviceFor, nextDevice, pickDevices } from "@/components/phone/devices.js";
 import { clamp } from "@/components/phone/motion/springs.js";
 import { DOCK_H, PHONE_H } from "@/components/phone/motion/stagePath.js";
 import { usePhoneMotion } from "@/components/phone/motion/usePhoneMotion.js";
 import { getMotionMode } from "@/lib/motion";
 import { DEFAULT_PHONE_CONFIG } from "@/lib/cms/defaults";
+
+// The tablet's and the laptop's screens: only fetched when one is switched on
+const loadWideScreen = () => import("@/components/phone/screens/WideScreen");
+const WideScreen = dynamic(loadWideScreen, { ssr: false });
 
 const COMPACT_MAX = 1024;
 // Turning the phone by hand: degrees per dragged pixel
@@ -32,7 +38,8 @@ const isField = (target) => target instanceof Element && target.matches("input, 
 /**
  * The 3D phone that travels down the page with live product apps on its
  * screen. Desktop: it stands beside each section and shows that section's app.
- * Phones and tablets: it sits in the page under the introduction.
+ * Phones and tablets: it sits in the page under the introduction. With more
+ * devices switched on in the admin, a tablet and a laptop take turns with it.
  *
  * This component decides WHAT the phone shows; motion/usePhoneMotion.js
  * decides how it moves, and gl/PhoneRenderer.js draws its body.
@@ -51,10 +58,23 @@ export default function MobileDeviceStage({
 }) {
   // Admin → Theme → Phone settings, over the built-in defaults
   const phoneCfg = useMemo(() => ({ ...DEFAULT_PHONE_CONFIG, ...(phoneConfig || {}) }), [phoneConfig]);
-  const configRef = useRef(phoneCfg);
-  useEffect(() => {
-    configRef.current = phoneCfg;
+  const devices = useMemo(() => {
+    // ?debug&devices=tablet,laptop tries a choice without saving it
+    const query = typeof window === "undefined" ? null : new URLSearchParams(window.location.search);
+    const trial = query?.has("debug") ? query.get("devices") : null;
+    return pickDevices(trial ? trial.split(",") : phoneCfg.devices);
   }, [phoneCfg]);
+  const many = devices.length > 1;
+  // The enquiry form needs an upright screen: with a laptop alone the page
+  // keeps its own form
+  const stageCfg = useMemo(
+    () => ({ ...phoneCfg, contactDock: phoneCfg.contactDock && deviceFor(ENQUIRY_INDEX, devices) !== null }),
+    [phoneCfg, devices]
+  );
+  const configRef = useRef(stageCfg);
+  useEffect(() => {
+    configRef.current = stageCfg;
+  }, [stageCfg]);
 
   const context = (workSlug && WORK_TO_PHONE_CONTEXT[workSlug]) || null;
   const startFace = context ? context.face : clamp(Number(face) || 0, 0, PHONE_APPS.length - 1);
@@ -75,6 +95,21 @@ export default function MobileDeviceStage({
   const [toast, setToast] = useState(null);
   const [touched, setTouched] = useState(false);
   const [grabbing, setGrabbing] = useState(false);
+  // The device on show, and the ones whose screens are ready behind it
+  const [device, setDevice] = useState(() =>
+    layout === "home" && devices.includes("phone") ? "phone" : deviceFor(startFace, devices)
+  );
+  const [opened, setOpened] = useState(() => [device]);
+  const wantedRef = useRef(device);
+  const shownRef = useRef(device);
+  // The visitor picked a device: it stays until they read on
+  const keepDevice = useRef(false);
+  // The device turning away keeps the app it had until it is out of sight
+  const [leaving, setLeaving] = useState(null);
+  const onDevice = useCallback((id) => {
+    setDevice(id);
+    setLeaving(null);
+  }, []);
   // Calm only when the visitor chose it (the motion switch in the footer)
   const [calm] = useState(() => getMotionMode() === "calm");
 
@@ -89,6 +124,8 @@ export default function MobileDeviceStage({
   const rigRef = useRef(null);
   const chassisRef = useRef(null);
   const glowRef = useRef(null);
+  const hitRef = useRef(null);
+  const laptopRef = useRef(null);
   const rendererRef = useRef(null);
   const fallbackRef = useRef(null);
   const controlsRef = useRef(null);
@@ -136,6 +173,25 @@ export default function MobileDeviceStage({
     holdRef.current = { on: true, section: sectionRef.current };
   }, []);
 
+  const askDevice = useCallback((id) => {
+    if (!id || wantedRef.current === id) return false;
+    wantedRef.current = id;
+    setOpened((list) => (list.includes(id) ? list : [...list, id]));
+    controlsRef.current?.wake();
+    return true;
+  }, []);
+
+  // An app opens on the device it is used on, unless the visitor chose one
+  const fitDevice = useCallback(
+    (app) => {
+      if (devices.length < 2) return false;
+      const best = deviceFor(app, devices);
+      if (!keepDevice.current || (app === ENQUIRY_INDEX && wantedRef.current === "laptop")) askDevice(best);
+      return wantedRef.current !== shownRef.current;
+    },
+    [devices, askDevice]
+  );
+
   const show = useCallback(
     (next, { fromUser = false } = {}) => {
       if (fromUser) takeOver();
@@ -149,10 +205,16 @@ export default function MobileDeviceStage({
       setActiveFace(target.face);
       setErpPortal(target.erpPortal);
       setScreen(target.screen);
-      controlsRef.current?.recoil(to > from ? -1 : 1);
+      const app = target.screen === "enquiry" ? ENQUIRY_INDEX : target.face;
+      if (fitDevice(app)) {
+        setLeaving((held) => (held?.device === shownRef.current ? held : { ...now, device: shownRef.current }));
+      } else {
+        setLeaving(null);
+        controlsRef.current?.recoil(to > from ? -1 : 1);
+      }
       onReadoutChange?.(target.screen === "enquiry" ? "07 // ENQUIRY" : readoutFor(target.face));
     },
-    [onReadoutChange, readoutFor, takeOver]
+    [onReadoutChange, readoutFor, takeOver, fitDevice]
   );
 
   const openApp = useCallback(
@@ -198,16 +260,24 @@ export default function MobileDeviceStage({
   const onSection = useCallback(
     (section) => {
       // Reading on: the "tap to try" note has done its job
-      if (section.id !== sectionRef.current) dismissCue();
+      const moved = section.id !== sectionRef.current;
+      if (moved) {
+        dismissCue();
+        keepDevice.current = false;
+      }
       sectionRef.current = section.id;
-      if (lockInitialContext) return;
+      // Pages about one product show it on each device in turn
+      if (lockInitialContext) {
+        if (moved) askDevice(nextDevice(wantedRef.current, devices));
+        return;
+      }
       if (holdRef.current.on && section.id !== holdRef.current.section) holdRef.current = { on: false, section: null };
       if (section.enquiry) openEnquiry();
       // "Our work" picks the app itself, one per project
       else if (section.led) window.dispatchEvent(new CustomEvent("zevo:work-sync"));
       else if (typeof section.face === "number") openApp(section.face, { erpPortal: section.erpPortal });
     },
-    [dismissCue, lockInitialContext, openApp, openEnquiry]
+    [dismissCue, lockInitialContext, openApp, openEnquiry, askDevice, devices]
   );
 
   useEffect(() => {
@@ -226,6 +296,24 @@ export default function MobileDeviceStage({
     const id = window.setInterval(() => openApp(nowRef.current.face + 1), TOUR_MS);
     return () => window.clearInterval(id);
   }, [compact, inView, touched, calm, lockInitialContext, openApp]);
+
+  // Several devices: on the first screen they take turns with the same app,
+  // until the visitor touches one
+  const turns = many && !calm && !touched && phoneCfg.deviceSeconds > 0 && (!compact || lockInitialContext);
+  useEffect(() => {
+    if (!turns || !inView) return undefined;
+    const id = window.setInterval(() => {
+      const it = interactRef.current;
+      if (document.hidden || it.hover || it.pressed || it.focus || keepDevice.current) return;
+      if (!compact && sectionRef.current !== "hero") return;
+      askDevice(nextDevice(wantedRef.current, devices));
+    }, phoneCfg.deviceSeconds * 1000);
+    return () => window.clearInterval(id);
+  }, [turns, inView, compact, devices, askDevice, phoneCfg.deviceSeconds]);
+
+  useEffect(() => {
+    if (devices.some((id) => id !== "phone")) loadWideScreen().catch(() => {});
+  }, [devices]);
 
   /* ------------------------------ Where it stands ------------------------------ */
   useEffect(() => {
@@ -267,8 +355,13 @@ export default function MobileDeviceStage({
     rigRef,
     chassisRef,
     glowRef,
+    hitRef,
+    laptopRef,
     rendererRef,
     fallbackRef,
+    wantedRef,
+    shownRef,
+    onDevice,
     interactRef,
     configRef,
     controlsRef,
@@ -404,17 +497,43 @@ export default function MobileDeviceStage({
     };
   }, []);
 
+  const viewOn = (id) => (leaving?.device === id ? leaving : { face: activeFace, erpPortal, screen });
+  const onPhone = viewOn("phone");
+  // The screen of the tablet or the laptop, once it has been asked for
+  const wide = (id) =>
+    devices.includes(id) && opened.includes(id) ? (
+      <WideScreen
+        device={id}
+        faceIndex={viewOn(id).face}
+        erpPortal={viewOn(id).erpPortal}
+        screen={viewOn(id).screen}
+        isDark={isDark}
+        active={device === id && (!compact || inView)}
+        toast={device === id ? toast : null}
+        siteSettings={siteSettings}
+        canSendFromSite={canSendFromSite}
+        onUserInteract={takeOver}
+        onNotify={notify}
+      />
+    ) : null;
+
   const phone = (
     <div
       ref={rigRef}
       className={`phone-stage-rig ${compact ? "is-inline" : "is-fixed"} ${isDark ? "is-dark" : "is-light"}`}
       style={compact ? { "--phone-scale": inlineScale.toFixed(3) } : undefined}
       role="group"
-      aria-label="Phone with live demos of our products"
+      aria-label={many ? "Devices with live demos of our products" : "Phone with live demos of our products"}
     >
       <PhoneChassis
         isDark={isDark}
         finish={phoneCfg.finish}
+        devices={devices}
+        device={device}
+        tablet={wide("tablet")}
+        laptop={wide("laptop")}
+        hitRef={hitRef}
+        laptopRef={laptopRef}
         chassisRef={chassisRef}
         rendererRef={rendererRef}
         fallbackRef={fallbackRef}
@@ -428,11 +547,11 @@ export default function MobileDeviceStage({
         }
       >
         <PhoneOS
-          faceIndex={activeFace}
-          erpPortal={erpPortal}
-          screen={screen}
+          faceIndex={onPhone.face}
+          erpPortal={onPhone.erpPortal}
+          screen={onPhone.screen}
           isDark={isDark}
-          active={!compact || inView}
+          active={device === "phone" && (!compact || inView)}
           siteSettings={siteSettings}
           canSendFromSite={canSendFromSite}
           onUserInteract={takeOver}
@@ -445,7 +564,14 @@ export default function MobileDeviceStage({
           active={screen === "enquiry" ? ENQUIRY_INDEX : activeFace}
           labels={phoneCfg.appLabels}
           onApp={(index) => openApp(index, { fromUser: true })}
-          onEnquiry={() => openEnquiry({ fromUser: true })}
+          onEnquiry={deviceFor(ENQUIRY_INDEX, devices) ? () => openEnquiry({ fromUser: true }) : undefined}
+          devices={devices}
+          device={device}
+          onDevice={(id) => {
+            setTouched(true);
+            keepDevice.current = true;
+            askDevice(id);
+          }}
         />
       )}
     </div>

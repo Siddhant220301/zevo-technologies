@@ -202,9 +202,9 @@ export default function ThemeStudioClient({ initialTheme }) {
     <div className="adm-stack">
       <div className="adm-header">
         <div>
-          <h1 className="adm-title">Theme &amp; Phone Studio</h1>
+          <h1 className="adm-title">Theme &amp; Device Studio</h1>
           <p className="adm-subtitle">
-            Light and dark colours, readable contrast, page spacing, and everything about the 3D phone.
+            Light and dark colours, readable contrast, page spacing, and the 3D devices on the website: smartphone, tablet and laptop.
           </p>
         </div>
         <div className="adm-row">
@@ -243,7 +243,7 @@ export default function ThemeStudioClient({ initialTheme }) {
           </button>
           <button type="button" className={tab === "phone" ? "is-active" : ""} onClick={() => setTab("phone")}>
             <Smartphone size={13} style={{ display: "inline", marginRight: 5 }} />
-            3D Phone
+            3D Devices
           </button>
           <button type="button" className={tab === "spacing" ? "is-active" : ""} onClick={() => setTab("spacing")}>
             <MoveHorizontal size={13} style={{ display: "inline", marginRight: 5 }} />
