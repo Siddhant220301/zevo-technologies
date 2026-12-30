@@ -18,25 +18,22 @@ export default async function NotFound() {
       untilId="no-action-bar"
     >
       <section className="svc-hero content-grid" id="hero">
-        <div className="stage-slot stage-slot--hero" aria-hidden="true" />
-
-        <span className="section-tag">{"// 404 — PAGE NOT FOUND"}</span>
-        <h1 className="section-title svc-title">
-          This page rolled <em>away</em>.
-        </h1>
+        <p className="section-tag">Page not found</p>
+        <h1 className="section-title svc-title">There is no page at this address.</h1>
         <p className="svc-lead">
-          The address may be old or mistyped. Everything we build is one click from here.
+          It may have moved, or the link may be mistyped. Everything we build is one click from here.
         </p>
 
         <div className="hero-cta-cluster interactive-zone">
-          <a href="/" className="btn-action-primary" data-cursor="HOME">
-            <span>BACK TO HOME</span>
-            <span>→</span>
+          <a href="/" className="btn-action-primary">
+            Go to the home page
           </a>
-          <a href="/services" className="btn-action-secondary" data-cursor="ALL">
-            <span>ALL SERVICES</span>
+          <a href="/services" className="btn-action-secondary">
+            See all services
           </a>
         </div>
+
+        <div className="stage-slot stage-slot--hero" />
       </section>
     </DynamicPageShell>
   );

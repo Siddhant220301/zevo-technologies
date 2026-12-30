@@ -1,34 +1,50 @@
 "use client";
 
 import { useState } from "react";
-import { BookOpen, Check, ChevronLeft, ChevronRight, Copy, Leaf, Lock, MessageCircle, Plus, RotateCw, Share, Smile } from "lucide-react";
+import Image from "next/image";
+import {
+  Activity,
+  BookOpen,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Leaf,
+  Lock,
+  MessageCircle,
+  RotateCw,
+  Share,
+  Smile,
+} from "lucide-react";
 
-// Agarwal Hospital: the bilingual site (English / Hindi) for acupuncture and
-// dental care, with one-tap WhatsApp booking, shown in mobile Safari.
+// Agarwal Hospital: the real bilingual site (English and Hindi) for
+// acupuncture and dental care, on a phone, with one-tap WhatsApp booking.
 const COPY = {
   en: {
-    kicker: "Acupuncture & Dental",
-    title: "Gentle care for pain relief and healthy smiles",
-    body: "Experienced doctors, clear advice and appointments that fit your week.",
+    title: ["Expert care.", "Personalised treatment.", "Better health."],
+    body: "Acupuncture and dental care under one roof.",
     book: "Book on WhatsApp",
     booked: "Request sent on WhatsApp",
+    care: "Our care",
     acu: "Acupuncture",
     acuNote: "Pain relief and everyday wellness",
-    dental: "Dental",
+    dental: "Dental care",
     dentalNote: "Check-ups, cleaning and fillings",
-    tap: "One tap opens WhatsApp with your request ready",
+    visit: "How a visit works",
+    steps: ["Message us on WhatsApp", "Pick a time that suits you", "Meet your specialist"],
   },
   hi: {
-    kicker: "एक्यूपंक्चर और डेंटल",
-    title: "दर्द से राहत और स्वस्थ मुस्कान की देखभाल",
-    body: "अनुभवी डॉक्टर, साफ़ सलाह और आपके समय पर अपॉइंटमेंट।",
+    title: ["विशेषज्ञ देखभाल।", "व्यक्तिगत उपचार।", "बेहतर स्वास्थ्य।"],
+    body: "एक्यूपंक्चर और दंत चिकित्सा एक ही छत के नीचे।",
     book: "WhatsApp पर बुक करें",
     booked: "WhatsApp पर अनुरोध भेजा गया",
+    care: "हमारी सेवाएँ",
     acu: "एक्यूपंक्चर",
     acuNote: "दर्द से राहत और रोज़ की सेहत",
-    dental: "डेंटल",
+    dental: "दंत चिकित्सा",
     dentalNote: "जाँच, सफ़ाई और फ़िलिंग",
-    tap: "एक टैप में WhatsApp पर बुकिंग",
+    visit: "विज़िट कैसे होती है",
+    steps: ["WhatsApp पर संदेश भेजें", "अपना समय चुनें", "विशेषज्ञ से मिलें"],
   },
 };
 
@@ -39,21 +55,21 @@ export default function WebsiteApp({ onNotify }) {
 
   const pickLang = (next) => {
     setLang(next);
-    onNotify?.(next === "en" ? "Site language · English" : "Site language · हिंदी");
+    onNotify?.(next === "en" ? "Site language: English" : "Site language: हिन्दी");
   };
 
   const book = () => {
     setBooked(true);
-    onNotify?.("WhatsApp booking · request sent");
+    onNotify?.("Booking request sent");
   };
 
   return (
-    <div className="pa-app" style={{ paddingTop: 0 }}>
-      <div className="pa-site" style={{ paddingTop: 32 }}>
+    <div className="pa-app pa-app--bare">
+      <div className="pa-site">
         <div className="pa-site-nav">
           <span className="pa-site-brand">
             <span className="pa-site-cross">
-              <Plus size={14} strokeWidth={3.2} />
+              <Activity size={12} strokeWidth={2.8} />
             </span>
             Agarwal Hospital
           </span>
@@ -62,47 +78,57 @@ export default function WebsiteApp({ onNotify }) {
               EN
             </button>
             <button type="button" className={lang === "hi" ? "is-on" : ""} onClick={() => pickLang("hi")}>
-              हिं
+              हिन्दी
             </button>
           </div>
         </div>
 
-        <div className="pa-site-hero">
-          <span className="pa-site-kicker">{t.kicker}</span>
-          <h4>{t.title}</h4>
+        <div className="pa-site-hero" lang={lang}>
+          <Image src="/photos/phone-hospital.webp" alt="" fill sizes="300px" />
+          <h4>
+            {t.title.map((line) => (
+              <span key={line}>{line}</span>
+            ))}
+          </h4>
           <p>{t.body}</p>
-          <button type="button" className={`pa-btn ${booked ? "is-done" : "is-green"}`} onClick={book}>
+          <button type="button" className={`pa-btn ${booked ? "is-booked" : ""}`} onClick={book}>
             {booked ? <Check size={14} /> : <MessageCircle size={14} />}
             {booked ? t.booked : t.book}
           </button>
         </div>
 
+        <b className="pa-site-h">{t.care}</b>
         <div className="pa-site-services">
           <div className="pa-site-service">
             <i>
-              <Leaf size={13} />
+              <Leaf size={14} />
             </i>
             <b>{t.acu}</b>
             <small>{t.acuNote}</small>
           </div>
           <div className="pa-site-service">
             <i>
-              <Smile size={13} />
+              <Smile size={14} />
             </i>
             <b>{t.dental}</b>
             <small>{t.dentalNote}</small>
           </div>
         </div>
 
-        <div className="pa-site-hours">
-          <i />
-          {t.tap}
-        </div>
+        <b className="pa-site-h">{t.visit}</b>
+        <ol className="pa-site-steps">
+          {t.steps.map((step, i) => (
+            <li key={step}>
+              <i>{i + 1}</i>
+              {step}
+            </li>
+          ))}
+        </ol>
       </div>
 
       <div className="pa-safari" aria-hidden="true">
         <div className="pa-safari-url">
-          <span style={{ fontWeight: 700 }}>aA</span>
+          <span style={{ fontWeight: 600 }}>aA</span>
           <span>
             <Lock size={9} />
             Agarwal Hospital

@@ -1,15 +1,16 @@
 import Image from "next/image";
+import { tidyLabel } from "@/lib/labels";
 
 // One project from lib/work.js as a card: screenshot, status, title, summary,
 // true figures, and links to its page and to the live product (or a demo).
 // `headingLevel` keeps the page outline right: h3 under the home page's h2,
 // h2 on the /work page.
-export default function WorkCard({ project, index = 0, headingLevel = "h3", sizes }) {
+export default function WorkCard({ project, headingLevel = "h3", sizes }) {
   const Heading = headingLevel;
   const similar = `/?need=${project.chip}#contact`;
 
   return (
-    <article className="case-card tilt-card" data-tone={project.tone} data-cursor={`WORK 0${index + 1}`}>
+    <article className="case-card" data-tone={project.tone}>
       {project.shot && project.shot.src && (
         <div className="case-shot">
           <Image
@@ -20,7 +21,7 @@ export default function WorkCard({ project, index = 0, headingLevel = "h3", size
           />
         </div>
       )}
-      <span className="case-num">{project.status}</span>
+      <p className="work-status">{tidyLabel(project.status)}</p>
       <Heading className="case-title">
         <a href={`/work/${project.slug}`}>{project.cardTitle}</a>
       </Heading>
@@ -34,8 +35,8 @@ export default function WorkCard({ project, index = 0, headingLevel = "h3", size
         ))}
       </div>
       <div className="case-links">
-        <a href={`/work/${project.slug}`} className="case-link" data-cursor="READ">
-          Read the case study →
+        <a href={`/work/${project.slug}`} className="case-link">
+          Read the case study
         </a>
         {project.link ? (
           <a
@@ -43,13 +44,12 @@ export default function WorkCard({ project, index = 0, headingLevel = "h3", size
             target="_blank"
             rel="noopener"
             className="case-link case-link--out"
-            data-cursor="VISIT"
           >
-            {project.link.label} ↗
+            {tidyLabel(project.link.label)}
           </a>
         ) : (
-          <a href={similar} className="case-link case-link--out" data-cursor="START">
-            {project.tone === "product" ? "Ask for a demo →" : "Start a similar project →"}
+          <a href={similar} className="case-link case-link--out">
+            {project.tone === "product" ? "Ask for a demo" : "Start a similar project"}
           </a>
         )}
       </div>

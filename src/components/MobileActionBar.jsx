@@ -42,8 +42,7 @@ export default function MobileActionBar({ href = "#contact", untilId = "contact"
   return (
     <div className={`mobile-action-bar ${visible ? "is-visible" : ""}`} aria-hidden={!visible}>
       <a href={href} className="btn-action-primary" tabIndex={visible ? 0 : -1}>
-        <span>START A PROJECT</span>
-        <span>→</span>
+        Start a project
       </a>
     </div>
   );

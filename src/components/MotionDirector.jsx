@@ -4,25 +4,31 @@ import { useEffect } from "react";
 import { gsap, ScrollTrigger, SplitText } from "@/lib/gsap";
 import { getMotionMode } from "@/lib/motion";
 
+// Whole blocks rise into place…
 const CARD_SELECTOR = [
   ".about-photo",
-  ".about-card",
+  ".about-cards-deck",
   ".about-creds-strip",
-  ".mission-card",
-  ".cap-card-row",
+  ".mission-beliefs",
+  ".mission-divider",
+  ".mission-step",
+  ".capabilities-list-grid",
   ".erp-card",
+  ".erp-more-link",
   ".work-window",
   ".work-index",
   ".case-card",
-  ".faq-item",
-  ".svc-card",
+  ".faq-list",
+  ".svc-body",
+  ".svc-grid",
   ".svc-fit-list",
-  ".svc-other-row",
+  ".svc-other-list",
   ".svc-cta-band",
   ".work-shot",
   ".case-stat-grid.work-facts",
+  ".contact-meta",
+  ".cms-wa-capture-wrap",
   ".contact-form-col",
-  ".whatsapp-quick-btn",
   ".cms-card",
   ".cms-rich-card",
   ".cms-bento-card",
@@ -36,17 +42,16 @@ const CARD_SELECTOR = [
   ".hero-photo-frame",
 ].join(", ");
 
-// Small parts that follow their card in, one after another and more softly
-const SOFT_SELECTOR = ".about-creds-strip > div";
+// …and the rows inside a white group follow, one after another, more softly
+const SOFT_SELECTOR =
+  ".about-card, .about-creds-strip > li, .cap-card-row, .faq-item, .svc-grid > .svc-card, .svc-other-row";
 
 // Screenshots that drift a little against the scroll, for depth
 const DRIFT_SELECTOR = ".work-shot-frame, .case-shot, .cms-split-media-frame, .cms-gallery-frame";
 
-// On phones the hero card and metrics sit below the first screen, so they
-// enter on scroll like every other card. On desktop the CSS arrival owns them.
-const COMPACT_HERO_SELECTOR = ".hero-manifesto-card, .hero-metrics-deck .metric-item";
-
-const MAGNETIC_SELECTOR = ".btn-action-primary, .btn-action-secondary, .btn-header-cta";
+// On phones the figures sit below the first screen, so they enter on scroll.
+// On desktop they are part of the page's own arrival (plain CSS).
+const COMPACT_HERO_SELECTOR = ".hero-metrics-deck";
 
 // Must match the rv-line animation in globals.css
 const LINE_SECONDS = 1;
@@ -64,7 +69,6 @@ const LINE_STAGGER = 0.08;
 export default function MotionDirector() {
   useEffect(() => {
     const calm = getMotionMode() === "calm";
-    const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
     const compact = window.matchMedia("(max-width: 1024px)").matches;
     const cleanups = [];
     const timers = new Set();
@@ -80,7 +84,7 @@ export default function MotionDirector() {
       timers.add(id);
     };
 
-    /* ---------------- Header: progress bar, compact state, scroll-spy ---------------- */
+    /* ---------------- Header: compact state, scroll-spy ---------------- */
     const rail = document.querySelector(".top-rail");
     const navLinks = Array.from(document.querySelectorAll(".nav-menu a"));
 
@@ -90,8 +94,7 @@ export default function MotionDirector() {
           start: 0,
           end: "max",
           onUpdate: (self) => {
-            rail.style.setProperty("--scroll-progress", self.progress.toFixed(4));
-            rail.classList.toggle("is-compact", self.scroll() > 80);
+            rail.classList.toggle("is-compact", self.scroll() > 40);
           },
         });
       }
@@ -126,7 +129,7 @@ export default function MotionDirector() {
           start: 0,
           end: "max",
           onUpdate: (self) => {
-            rate = Math.min(1 + Math.abs(self.getVelocity()) / 900, 5);
+            rate = Math.min(1 + Math.abs(self.getVelocity()) / 1400, 3.5);
           },
         });
       }
@@ -135,13 +138,13 @@ export default function MotionDirector() {
          They use the separate `translate` property or a class, never
          `transform`, so they can never fight an entrance animation. */
 
-      // Hero: on the way out the headline lines drift up at different speeds,
-      // the top one fastest, so the headline opens up as it leaves
+      // First screen: on the way out the headline leaves a little faster than
+      // the text under it
       const hero = document.querySelector(".hero-section");
       const heroLayers = [
-        ...Array.from(document.querySelectorAll(".hero-headline .hl-line")).map((el, i) => [el, 64 - i * 19]),
-        ...Array.from(document.querySelectorAll(".hero-subhead")).map((el) => [el, 18]),
-      ];
+        [document.querySelector(".hero-headline"), 42],
+        [document.querySelector(".hero-subhead"), 20],
+      ].filter(([el]) => el);
       if (hero && heroLayers.length) {
         ScrollTrigger.create({
           trigger: hero,
@@ -301,7 +304,6 @@ export default function MotionDirector() {
     const failOpen = () => {
       if (observer) observer.disconnect();
       document.querySelectorAll(".rv").forEach(settle);
-      document.querySelectorAll(".bar-wait").forEach((el) => el.classList.remove("bar-wait", "bar-in"));
     };
 
     const onAnimationEnd = (e) => {
@@ -380,26 +382,6 @@ export default function MotionDirector() {
       document.querySelectorAll(SOFT_SELECTOR).forEach((el) => watch(el, "soft"));
       if (compact) document.querySelectorAll(COMPACT_HERO_SELECTOR).forEach((el) => watch(el));
 
-      // Each section's coloured top bar draws itself in as the section arrives
-      if (!calm) {
-        const barObserver = new IntersectionObserver(
-          (entries) => {
-            entries.forEach((entry) => {
-              if (!entry.isIntersecting) return;
-              barObserver.unobserve(entry.target);
-              entry.target.classList.add("bar-in");
-            });
-          },
-          { rootMargin: "0px 0px -10% 0px" }
-        );
-        document.querySelectorAll(".section-wrap").forEach((section) => {
-          if (section.getBoundingClientRect().top < viewportHeight) return;
-          section.classList.add("bar-wait");
-          barObserver.observe(section);
-        });
-        cleanups.push(() => barObserver.disconnect());
-      }
-
       document.querySelectorAll(".cases-row-deck").forEach((deck) => {
         if (deck.scrollWidth <= deck.clientWidth + 4) return; // not a sideways rail on this screen
         const cards = Array.from(deck.children).filter((el) => el.classList.contains("rv"));
@@ -413,35 +395,6 @@ export default function MotionDirector() {
       cleanups.push(() => document.removeEventListener("animationend", onAnimationEnd));
     } catch {
       failOpen();
-    }
-
-    /* ---------------- Magnetic buttons (mouse only) ---------------- */
-    if (finePointer && !calm) {
-      let active = null;
-      const release = () => {
-        if (!active) return;
-        gsap.to(active, { x: 0, y: 0, duration: 0.5, ease: "elastic.out(1, 0.5)", overwrite: "auto" });
-        active = null;
-      };
-      const onMove = (e) => {
-        const el = e.target instanceof Element ? e.target.closest(MAGNETIC_SELECTOR) : null;
-        if (el !== active) release();
-        if (!el) return;
-        active = el;
-        const r = el.getBoundingClientRect();
-        gsap.to(el, {
-          x: (e.clientX - (r.left + r.width / 2)) * 0.18,
-          y: (e.clientY - (r.top + r.height / 2)) * 0.28,
-          duration: 0.35,
-          ease: "power3.out",
-          overwrite: "auto",
-        });
-      };
-      document.addEventListener("mousemove", onMove, { passive: true });
-      cleanups.push(() => {
-        document.removeEventListener("mousemove", onMove);
-        release();
-      });
     }
 
     return () => {

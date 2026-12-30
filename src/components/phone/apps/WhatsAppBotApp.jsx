@@ -1,16 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronLeft, Mic, Phone, Plus, Video } from "lucide-react";
+import { CheckCheck, ChevronLeft, Mic, Phone, Plus, Video } from "lucide-react";
 
 // WhatsApp automation: a business account that books appointments on its own.
 // The chat plays by itself; tapping a slot drives it. Sample business.
-const SLOTS = ["Today · 5:30 PM", "Tomorrow · 11:00 AM"];
+const SLOTS = ["Today, 5:30 PM", "Tomorrow, 11:00 AM"];
 // How long each scripted step waits before the next (ms)
 const STEP_DELAY = { 0: 700, 1: 1200, 3: 600, 4: 1300 };
 
 function Ticks() {
-  return <span style={{ color: "#53bdeb", marginLeft: 3 }}>✓✓</span>;
+  return <CheckCheck size={10} color="#53bdeb" strokeWidth={2.4} style={{ marginLeft: 3, verticalAlign: -2 }} />;
 }
 
 function Typing() {
@@ -49,24 +49,36 @@ export default function WhatsAppBotApp({ onNotify, active = true }) {
     setSlot(s);
     setByUser(true);
     setStep(3);
-    onNotify?.(`Bot booking · ${s}`);
+    onNotify?.(`Booked: ${s}`);
   };
 
   return (
-    <div className="pa-app" style={{ paddingTop: 0 }}>
+    <div className="pa-app pa-app--bare">
       <div className="pa-chat">
         <div className="pa-chat-head">
           <ChevronLeft size={18} color="#027eb5" />
           <span className="pa-chat-avatar">SD</span>
           <div className="pa-chat-name">
             <b>Smile Dental Studio</b>
-            <small>Business account · automated replies</small>
+            <small>Business account</small>
           </div>
           <Video size={16} color="#027eb5" />
           <Phone size={14} color="#027eb5" style={{ marginLeft: 8 }} />
         </div>
 
         <div className="pa-chat-log">
+          <span className="pa-day">Monday</span>
+          <div className="pa-msg is-in">
+            Hi Priya, your cleaning is done. The next check-up is due in 6 months. We will remind you here.
+            <time>17:20</time>
+          </div>
+          <div className="pa-msg is-out">
+            Thank you!
+            <time>
+              17:24
+              <Ticks />
+            </time>
+          </div>
           <span className="pa-day">Today</span>
           <div className="pa-msg is-out">
             Hi, I need a dental check-up this week
@@ -109,13 +121,13 @@ export default function WhatsAppBotApp({ onNotify, active = true }) {
 
           {step >= 5 && (
             <div className="pa-msg is-in">
-              Booked ✅
+              You are booked.
               <div className="pa-msg-card">
                 <b>Dental check-up</b>
                 <br />
                 {slot}
                 <br />
-                Token #14 · reminder 2 hours before
+                Token 14, reminder 2 hours before
               </div>
               Reply 1 to reschedule or 2 to cancel.
               <time>10:42</time>
@@ -126,9 +138,9 @@ export default function WhatsAppBotApp({ onNotify, active = true }) {
         <div className="pa-chat-input" aria-hidden="true">
           <Plus size={17} color="#027eb5" />
           <span>Message</span>
-          <span className="pa-chat-send">
-            <Mic size={13} />
-          </span>
+          <i className="pa-chat-send">
+            <Mic size={14} />
+          </i>
         </div>
       </div>
     </div>

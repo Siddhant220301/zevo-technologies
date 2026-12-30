@@ -6,6 +6,7 @@ import MobileMenu from "@/components/MobileMenu";
 import SectionLink from "@/components/SectionLink";
 import ZevoLogo from "@/components/ZevoLogo";
 import { DEFAULT_SITE_SETTINGS } from "@/lib/cms/defaults";
+import { tidyLabel } from "@/lib/labels";
 
 function resolveNavHref(link, home) {
   const raw = (link.href || "").trim();
@@ -88,7 +89,7 @@ export default function TopRail({ onRollDice, home = true, siteSettings = DEFAUL
         </div>
       )}
       <header className="top-rail" ref={railRef}>
-        <SectionLink home={home} className="brand-cluster" data-cursor="HOME">
+        <SectionLink home={home} className="brand-cluster">
           <ZevoLogo
             variant="compact"
             className="brand-logo"
@@ -105,7 +106,7 @@ export default function TopRail({ onRollDice, home = true, siteSettings = DEFAUL
             const hasChildren = Array.isArray(link.children) && link.children.length > 0;
             return (
               <li key={link.id} className={hasChildren ? "has-dropdown" : undefined}>
-                <a href={href} data-cursor={link.cursor || link.label.toUpperCase()}>
+                <a href={href}>
                   {link.label}
                 </a>
                 {hasChildren && (
@@ -128,20 +129,15 @@ export default function TopRail({ onRollDice, home = true, siteSettings = DEFAUL
               type="button"
               className="roll-dice-header-btn"
               id="rollDiceBtn"
-              data-cursor="SWITCH"
               onClick={handleRollClick}
             >
-              <Smartphone size={14} aria-hidden="true" />{" "}
-              <span>
-                {headerCfg.rollDieLabel && headerCfg.rollDieLabel !== "ROLL DIE"
-                  ? headerCfg.rollDieLabel
-                  : "SWITCH APP"}
-              </span>
+              <Smartphone size={15} aria-hidden="true" />
+              {headerCfg.rollDieLabel && headerCfg.rollDieLabel !== "ROLL DIE" ? tidyLabel(headerCfg.rollDieLabel) : "Next app"}
             </button>
           )}
 
-          <a href={resolvedCtaHref} className="btn-header-cta" data-cursor="CONTACT">
-            {headerCfg.ctaLabel || "CONTACT //"}
+          <a href={resolvedCtaHref} className="btn-header-cta">
+            {tidyLabel(headerCfg.ctaLabel || "Contact")}
           </a>
 
           <button

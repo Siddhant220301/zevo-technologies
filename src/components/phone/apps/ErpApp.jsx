@@ -11,6 +11,7 @@ import {
   Home,
   IndianRupee,
   LineChart,
+  Package,
   Users,
 } from "lucide-react";
 
@@ -20,9 +21,9 @@ import {
 const EXAM_LINE = 75;
 
 const CLASSES = [
-  { code: "MBA", name: "Core Finance · Sec A", present: 31, total: 38 },
+  { code: "MBA", name: "Core Finance, Sec A", present: 31, total: 38 },
   { code: "BBA", name: "Business Operations", present: 22, total: 30 },
-  { code: "BCA", name: "Systems Lab · Batch 2", present: 32, total: 36 },
+  { code: "BCA", name: "Systems Lab, Batch 2", present: 32, total: 36 },
 ];
 
 const BRANDS = [
@@ -32,9 +33,11 @@ const BRANDS = [
 ];
 
 const EVENTS = [
-  { title: "Wedding reception", meta: "DB Outdoors · 450 guests · Sat", pill: "Confirmed", tone: "is-green" },
-  { title: "Corporate lunch", meta: "Flatbreads · 120 boxes · Mon", pill: "Menu sent", tone: "is-orange" },
+  { title: "Wedding reception", meta: "DB Outdoors, 450 guests, Sat", pill: "Confirmed", tone: "is-green" },
+  { title: "Corporate lunch", meta: "Flatbreads, 120 boxes, Mon", pill: "Menu sent", tone: "is-orange" },
 ];
+
+const WEEK_DAYS = ["M", "T", "W", "T", "F", "S", "S"];
 
 const pct = (a, b) => Math.round((a / b) * 100);
 const inr = (n) => (n >= 100000 ? `₹${(n / 100000).toFixed(2)} L` : `₹${(n / 1000).toFixed(1)}k`);
@@ -73,14 +76,14 @@ function IpsScreen({ onNotify }) {
     setClasses((list) =>
       list.map((c) => (c.code === code && c.present < c.total ? { ...c, present: c.present + 1 } : c))
     );
-    onNotify?.(`Marked present · ${code}`);
+    onNotify?.(`Marked present in ${code}`);
   };
 
   return (
     <>
       <div className="pa-title">
         Attendance
-        <span className="pa-sub">Today · 3 classes · exam rule {EXAM_LINE}%</span>
+        <span className="pa-sub">Today, 3 classes</span>
       </div>
       <div className="pa-body">
         <div className="pa-card pa-erp-summary">
@@ -92,7 +95,7 @@ function IpsScreen({ onNotify }) {
               <b style={{ left: `${EXAM_LINE}%` }} />
             </div>
             <small>
-              {present} of {total} present · {EXAM_LINE}% needed to sit exams
+              {present} of {total} present, {EXAM_LINE}% needed for exams
             </small>
           </div>
         </div>
@@ -108,7 +111,7 @@ function IpsScreen({ onNotify }) {
                 <div className="pa-row-main">
                   <span className="pa-row-title">{c.name}</span>
                   <span className="pa-row-meta">
-                    {c.present}/{c.total} present{low ? " · below exam rule" : ""}
+                    {low ? "Below the exam rule" : `${c.present} of ${c.total} present`}
                   </span>
                 </div>
                 <span className={`pa-row-pct ${low ? "is-low" : ""}`}>{p}%</span>
@@ -129,7 +132,7 @@ function IpsScreen({ onNotify }) {
             <i style={{ width: "64%" }} />
           </div>
           <small className="pa-row-meta" style={{ display: "block", marginTop: 5 }}>
-            214 students finished · reports ready for counselling
+            214 students finished, reports ready
           </small>
         </div>
 
@@ -141,7 +144,7 @@ function IpsScreen({ onNotify }) {
             </span>
             <div className="pa-row-main">
               <span className="pa-row-title">Mid-term timetable published</span>
-              <span className="pa-row-meta">Sent to students and parents · 9:10 AM</span>
+              <span className="pa-row-meta">Sent to students and parents</span>
             </div>
           </div>
           <div className="pa-row">
@@ -150,7 +153,7 @@ function IpsScreen({ onNotify }) {
             </span>
             <div className="pa-row-main">
               <span className="pa-row-title">Fee reminders delivered</span>
-              <span className="pa-row-meta">42 parents · on WhatsApp and SMS</span>
+              <span className="pa-row-meta">42 parents, on WhatsApp and SMS</span>
             </div>
           </div>
         </div>
@@ -176,7 +179,7 @@ function DoorbeenScreen({ onNotify }) {
     <>
       <div className="pa-title">
         {"Today’s P&L"}
-        <span className="pa-sub">3 brands · live from billing and kitchen</span>
+        <span className="pa-sub">Live from billing and kitchen</span>
       </div>
       <div className="pa-body">
         <div className="pa-brands">
@@ -187,7 +190,7 @@ function DoorbeenScreen({ onNotify }) {
               className={`pa-brand ${b.id === brandId ? "is-on" : ""}`}
               onClick={() => {
                 setBrandId(b.id);
-                onNotify?.(`P&L · ${b.name}`);
+                onNotify?.(b.name);
               }}
             >
               {b.name}
@@ -224,13 +227,18 @@ function DoorbeenScreen({ onNotify }) {
               />
             ))}
           </div>
+          <div className="pa-week-days" aria-hidden="true">
+            {WEEK_DAYS.map((d, i) => (
+              <span key={i}>{d}</span>
+            ))}
+          </div>
         </div>
 
         <span className="pa-caption">Upcoming events</span>
         <div className="pa-list">
           {EVENTS.map((e) => (
             <div key={e.title} className="pa-row">
-              <span className="pa-badge" style={{ background: "rgba(180, 81, 31, 0.12)", color: "#b4511f" }}>
+              <span className="pa-badge">
                 <ClipboardList size={13} />
               </span>
               <div className="pa-row-main">
@@ -240,6 +248,20 @@ function DoorbeenScreen({ onNotify }) {
               <span className={`pa-pill ${e.tone}`}>{e.pill}</span>
             </div>
           ))}
+        </div>
+
+        <span className="pa-caption">Stock to order</span>
+        <div className="pa-list">
+          <div className="pa-row">
+            <span className="pa-badge">
+              <Package size={13} />
+            </span>
+            <div className="pa-row-main">
+              <span className="pa-row-title">Paneer and basmati rice</span>
+              <span className="pa-row-meta">Enough until Friday</span>
+            </div>
+            <span className="pa-pill is-red">Low</span>
+          </div>
         </div>
       </div>
 
@@ -260,14 +282,14 @@ export default function ErpApp({ initialPortal = "ips", onNotify }) {
   const switchWorkspace = () => {
     const next = isIps ? "doorbeen" : "ips";
     setPortal(next);
-    onNotify?.(next === "ips" ? "Workspace · IPS ERP" : "Workspace · Doorbeen");
+    onNotify?.(next === "ips" ? "Opened IPS ERP" : "Opened Doorbeen");
   };
 
   return (
-    <div className="pa-app">
+    <div className="pa-app" data-accent={isIps ? undefined : "green"}>
       <div className="pa-toprow">
         <button type="button" className="pa-ws" onClick={switchWorkspace} aria-label="Switch workspace">
-          <span className={`pa-ws-logo ${isIps ? "" : "is-doorbeen"}`}>{isIps ? "IPS" : "DB"}</span>
+          <span className={`pa-ws-logo ${isIps ? "" : "is-doorbeen"}`}>{isIps ? "IPS" : "D"}</span>
           {isIps ? "IPS ERP" : "Doorbeen"}
           <ChevronDown size={12} />
         </button>

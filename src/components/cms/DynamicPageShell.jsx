@@ -3,14 +3,11 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import "@/components/phone/phone.css";
-import CustomCursor from "@/components/CustomCursor";
 import Footer from "@/components/Footer";
 import MobileActionBar from "@/components/MobileActionBar";
 import MotionDirector from "@/components/MotionDirector";
 import ScrollThemeDirector from "@/components/ScrollThemeDirector";
-import SectorReadout from "@/components/SectorReadout";
 import SmoothScroll from "@/components/SmoothScroll";
-import TiltCardInitializer from "@/components/TiltCardInitializer";
 import TopRail from "@/components/TopRail";
 import VisitorTracker from "@/components/VisitorTracker";
 import LeadCaptureDrawer from "@/components/LeadCaptureDrawer";
@@ -62,7 +59,6 @@ export default function DynamicPageShell({
       <SmoothScroll />
       <MotionDirector />
       <ScrollThemeDirector themeConfig={themeConfig} sectionThemes={sectionThemes} />
-      <CustomCursor />
       {stageReady && (
         <MobileDeviceStage
           stageRef={stageRef}
@@ -82,7 +78,6 @@ export default function DynamicPageShell({
         home={layout === "home"}
         siteSettings={siteSettings}
       />
-      {showReadout && <SectorReadout activeSector={activeSector} defaultSector={defaultSector} />}
       <main>
         {children}
         <div id="closing-stage" className="stage-slot stage-slot--closing" />
@@ -91,7 +86,6 @@ export default function DynamicPageShell({
       <VisitorTracker activeSector={activeSector} />
       <LeadCaptureDrawer siteSettings={siteSettings} />
       <MobileActionBar href={actionHref} untilId={untilId} />
-      <TiltCardInitializer />
     </DieStageProvider>
   );
 }

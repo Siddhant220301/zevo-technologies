@@ -1,6 +1,7 @@
 "use client";
 
-import { memo, useEffect, useRef, useState } from "react";
+import { memo, useEffect, useState } from "react";
+import { Check } from "lucide-react";
 import "@/components/phone/phone-apps.css";
 import ErpApp from "@/components/phone/apps/ErpApp";
 import WebsiteApp from "@/components/phone/apps/WebsiteApp";
@@ -9,24 +10,29 @@ import FilmReelApp from "@/components/phone/apps/FilmReelApp";
 import RestaurantPosApp from "@/components/phone/apps/RestaurantPosApp";
 import MobilePwaApp from "@/components/phone/apps/MobilePwaApp";
 import EnquiryApp from "@/components/phone/apps/EnquiryApp";
+import { appPosition } from "@/components/phone/phoneData";
+import { tidyLabel } from "@/lib/labels";
 
 // Apps with a dark top area get a white status bar, as iOS does
 const LIGHT_STATUS_FACES = new Set([3]);
 
+// Must be at least as long as the swipe in phone-apps.css (paSwipe…)
+const SWIPE_MS = 680;
+
 function readIstTime() {
   try {
-    return new Date().toLocaleTimeString("en-IN", {
+    return new Date().toLocaleTimeString("en-GB", {
       timeZone: "Asia/Kolkata",
       hour: "numeric",
       minute: "2-digit",
-      hour12: false,
+      hourCycle: "h23",
     });
   } catch {
     return "9:41";
   }
 }
 
-// Status bar glyphs drawn like iOS: signal bars, Wi-Fi arcs, battery
+// Status bar glyphs: signal bars, Wi-Fi arcs, battery
 function StatusIcons() {
   return (
     <span className="pa-status-icons" aria-hidden="true">
@@ -51,39 +57,56 @@ function StatusIcons() {
 }
 
 /**
- * Dynamic Island: a pure black pill. Shows the one-time "tap to try" cue,
- * then short notices from the apps, then just the app number.
+ * Dynamic Island. At rest a plain black pill; it widens for the one-time "tap
+ * to try" cue and opens for a moment when something the visitor did worked.
  */
-export function PhoneDynamicIsland({ cueDismissed, islandToast, activeApp, cueText = "LIVE DEMO · TAP TO TRY" }) {
-  const isExpanded = !cueDismissed || Boolean(islandToast);
-
+export function PhoneDynamicIsland({ cueDismissed, islandToast, cueText }) {
+  const state = islandToast ? "toast" : cueDismissed ? "idle" : "cue";
   return (
-    <div className={`phone-dynamic-island ${isExpanded ? "is-expanded" : ""}`} aria-live="polite">
-      <span className="phone-camera-lens" aria-hidden="true" />
-      {islandToast ? (
-        <span className="phone-island-text is-toast">
-          <i className="phone-island-dot" />
-          <span>{islandToast}</span>
-          <span className="phone-island-eq" aria-hidden="true">
-            <i /><i /><i />
-          </span>
+    <div className="phone-island" data-state={state} aria-live="polite">
+      {state === "cue" && (
+        <span className="phone-island-text">
+          <i className="phone-island-dot" aria-hidden="true" />
+          {tidyLabel(cueText || "Live demo, tap to try")}
         </span>
-      ) : !cueDismissed ? (
-        <span className="phone-island-text is-cue">
-          <i className="phone-island-dot" />
-          <span>{cueText || "LIVE DEMO · TAP TO TRY"}</span>
-        </span>
-      ) : (
-        <span className="phone-island-idle">{activeApp.code}</span>
       )}
+      {state === "toast" && (
+        <span className="phone-island-text" key={islandToast}>
+          <i className="phone-island-check" aria-hidden="true">
+            <Check size={11} strokeWidth={3.2} />
+          </i>
+          {islandToast}
+        </span>
+      )}
+      <span className="phone-island-lens" aria-hidden="true" />
     </div>
   );
 }
 
+function AppScreen({ app, active, siteSettings, canSendFromSite, onNotify }) {
+  if (app.screen === "enquiry") {
+    return <EnquiryApp siteSettings={siteSettings} canSendFromSite={canSendFromSite} onNotify={onNotify} />;
+  }
+  switch (app.face) {
+    case 1:
+      return <WebsiteApp onNotify={onNotify} />;
+    case 2:
+      return <WhatsAppBotApp onNotify={onNotify} active={active} />;
+    case 3:
+      return <FilmReelApp onNotify={onNotify} active={active} />;
+    case 4:
+      return <RestaurantPosApp onNotify={onNotify} active={active} />;
+    case 5:
+      return <MobilePwaApp onNotify={onNotify} />;
+    default:
+      return <ErpApp initialPortal={app.erpPortal} onNotify={onNotify} />;
+  }
+}
+
 /**
- * The phone's screen: an iOS-style status bar over whichever app is open.
- * A tap inside an app pauses scroll-driven app switching (a drag that turns
- * the phone does not count, because the stage swallows that click).
+ * The phone's screen: a status bar over whichever app is open. Changing app
+ * looks like the swipe along the home bar on a real phone: both apps shrink
+ * into cards, slide past together and the new one grows to fill the screen.
  */
 function PhoneOS({
   faceIndex = 0,
@@ -96,13 +119,32 @@ function PhoneOS({
   onUserInteract,
   onNotify,
 }) {
-  const [istClock, setIstClock] = useState("9:41");
-  const prevFaceRef = useRef(faceIndex);
-  const [slideDir, setSlideDir] = useState("next");
+  const [clock, setClock] = useState("9:41");
+  const position = appPosition(screen, faceIndex, erpPortal);
+  const [shown, setShown] = useState({
+    app: { position, screen, face: faceIndex, erpPortal },
+    leaving: null,
+    direction: "next",
+  });
+
+  // Another app was opened: keep the old one on screen while the two swap
+  if (shown.app.position !== position) {
+    setShown({
+      app: { position, screen, face: faceIndex, erpPortal },
+      leaving: shown.app,
+      direction: position > shown.app.position ? "next" : "prev",
+    });
+  }
+
+  useEffect(() => {
+    if (!shown.leaving) return undefined;
+    const id = window.setTimeout(() => setShown((s) => ({ ...s, leaving: null })), SWIPE_MS);
+    return () => window.clearTimeout(id);
+  }, [shown.leaving]);
 
   useEffect(() => {
     if (!active) return undefined;
-    const sync = () => setIstClock(readIstTime());
+    const sync = () => setClock(readIstTime());
     const first = window.setTimeout(sync, 0);
     const timer = window.setInterval(sync, 15000);
     return () => {
@@ -111,37 +153,37 @@ function PhoneOS({
     };
   }, [active]);
 
-  useEffect(() => {
-    if (faceIndex === prevFaceRef.current) return;
-    const diff = faceIndex - prevFaceRef.current;
-    // Wrap-around counts as one step (06 -> 01 is "next", 01 -> 06 is "prev")
-    const wrappedNext = (diff > 0 && diff <= 3) || diff < -3;
-    prevFaceRef.current = faceIndex;
-    queueMicrotask(() => setSlideDir(wrappedNext ? "next" : "prev"));
-  }, [faceIndex]);
-
-  const isEnquiry = screen === "enquiry";
-  const statusLight = !isEnquiry && LIGHT_STATUS_FACES.has(faceIndex);
+  const { app, leaving, direction } = shown;
+  const statusLight = isDark || (app.screen !== "enquiry" && LIGHT_STATUS_FACES.has(app.face));
+  const layers = leaving ? [leaving, app] : [app];
 
   return (
     <div
-      className={`pa-os ${isDark ? "is-dark" : "is-light"} ${statusLight || isDark ? "is-status-light" : ""}`}
+      className={`pa-os ${isDark ? "is-dark" : "is-light"} ${statusLight ? "is-status-light" : ""}`}
+      data-swap={leaving ? direction : undefined}
       onClick={() => onUserInteract?.()}
     >
       <div className="pa-status">
-        <span>{istClock}</span>
+        <span>{clock}</span>
         <StatusIcons />
       </div>
 
-      <div key={isEnquiry ? "enquiry" : `${faceIndex}-${erpPortal}`} className={`pa-stage is-slide-${slideDir}`}>
-        {isEnquiry && <EnquiryApp siteSettings={siteSettings} canSendFromSite={canSendFromSite} onNotify={onNotify} />}
-        {!isEnquiry && faceIndex === 0 && <ErpApp initialPortal={erpPortal} onNotify={onNotify} />}
-        {!isEnquiry && faceIndex === 1 && <WebsiteApp onNotify={onNotify} />}
-        {!isEnquiry && faceIndex === 2 && <WhatsAppBotApp onNotify={onNotify} active={active} />}
-        {!isEnquiry && faceIndex === 3 && <FilmReelApp onNotify={onNotify} active={active} />}
-        {!isEnquiry && faceIndex === 4 && <RestaurantPosApp onNotify={onNotify} active={active} />}
-        {!isEnquiry && faceIndex === 5 && <MobilePwaApp onNotify={onNotify} />}
-      </div>
+      {layers.map((layer) => (
+        <div
+          key={layer.position}
+          className="pa-stage"
+          data-role={!leaving ? "open" : layer === app ? "enter" : "leave"}
+          aria-hidden={layer === app ? undefined : true}
+        >
+          <AppScreen
+            app={layer}
+            active={active && layer === app}
+            siteSettings={siteSettings}
+            canSendFromSite={canSendFromSite}
+            onNotify={onNotify}
+          />
+        </div>
+      ))}
 
       <div className="pa-home" aria-hidden="true">
         <span />

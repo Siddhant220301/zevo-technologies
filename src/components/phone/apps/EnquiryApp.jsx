@@ -117,7 +117,7 @@ export default function EnquiryApp({ siteSettings = null, canSendFromSite = fals
           : `Your email app is opening with your brief. Nothing opened? Write to ${siteEmail}.`,
         links,
       });
-      onNotify?.("Enquiry ready · press send");
+      onNotify?.("Ready, press send there");
       return;
     }
 
@@ -136,7 +136,7 @@ export default function EnquiryApp({ siteSettings = null, canSendFromSite = fals
           text: "Your enquiry is with our engineers. We will reply within 24 hours.",
           whatsapp: result.whatsappUrl || "",
         });
-        onNotify?.("Enquiry sent · reply within 24 h");
+        onNotify?.("Enquiry sent");
       } else if (result && result.code === "invalid") {
         setErrors(result.errors || {});
         setStatus(null);
@@ -173,10 +173,10 @@ export default function EnquiryApp({ siteSettings = null, canSendFromSite = fals
     <div className="pa-app">
       <div className="pa-toprow">
         <span className="pa-ws">
-          <span className="pa-ws-logo">Z</span>
+          <span className="pa-ws-logo is-zevo">Z</span>
           Zevo
         </span>
-        <span className="pa-pill is-green">Replies in 24 h</span>
+        <span className="pa-pill is-green">Reply within 24 h</span>
       </div>
       <div className="pa-title">
         New enquiry
@@ -265,6 +265,20 @@ export default function EnquiryApp({ siteSettings = null, canSendFromSite = fals
             </>
           )}
         </button>
+
+        {!status && (
+          <ol className="pa-next" aria-label="What happens next">
+            <li>
+              <i>1</i>We read it and reply within 24 hours
+            </li>
+            <li>
+              <i>2</i>You get a plan with a fixed price
+            </li>
+            <li>
+              <i>3</i>A first working version in 2 weeks
+            </li>
+          </ol>
+        )}
       </form>
     </div>
   );

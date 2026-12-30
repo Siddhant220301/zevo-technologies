@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import ReelFilm from "@/components/ReelFilm";
+import SectionHeader from "@/components/SectionHeader";
 import { useDieStage } from "@/components/cms/DieStageContext";
 import { gsap } from "@/lib/gsap";
 import { sectionLayoutProps } from "@/lib/cms/sectionLayout";
+import { tidyLabel } from "@/lib/labels";
 import { getMotionMode } from "@/lib/motion";
 
 const pad = (n) => String(n).padStart(2, "0");
@@ -139,6 +141,9 @@ export default function WorkShowcase({
       const pos = last > 0 ? seg + glide(raw - seg) : 0;
       track.style.transform = `translate3d(${(-pos * step).toFixed(1)}px, 0, 0)`;
       scroller.style.setProperty("--work-progress", progress.toFixed(4));
+      // As the section lets go of the screen, the project list fades: the phone
+      // grows into its next place there
+      scroller.style.setProperty("--leave", clamp01((window.innerHeight - rect.bottom) / 150).toFixed(3));
       panels.forEach((panel, n) => {
         const d = n - pos;
         panel.style.setProperty("--shift", Math.max(-1, Math.min(1, d)).toFixed(3));
@@ -206,6 +211,7 @@ export default function WorkShowcase({
       track.removeEventListener("focusin", onFocus);
       track.style.removeProperty("transform");
       scroller.style.removeProperty("--work-progress");
+      scroller.style.removeProperty("--leave");
       panels.forEach((panel) => {
         panel.style.removeProperty("--shift");
         panel.style.removeProperty("--dist");
@@ -276,25 +282,22 @@ export default function WorkShowcase({
     });
   }, [active, seen]);
 
-  const prevWorkSyncRef = useRef(null);
-
+  // The phone opens the app of the project in front: when another project
+  // comes forward, and when the phone arrives at this section
   useEffect(() => {
-    if (!seen || !handleFace || !list[active]) return;
-    const proj = list[active];
-    const erpPortal =
-      proj.slug === "doorbeen-catering-erp"
-        ? "doorbeen"
-        : proj.slug === "ips-erp"
-          ? "ips"
-          : undefined;
-    const alreadySyncedOnce = prevWorkSyncRef.current !== null && prevWorkSyncRef.current !== active;
-    prevWorkSyncRef.current = active;
-    handleFace(faceOf(proj), {
-      erpPortal,
-      // A small sway as the screen changes; no full spins while scrolling
-      scrollToast: alreadySyncedOnce,
-    });
-  }, [active, seen, handleFace, list, faceOf]);
+    if (!handleFace) return undefined;
+    const openOnPhone = () => {
+      const project = list[activeRef.current];
+      if (!project) return;
+      const erpPortal =
+        project.slug === "doorbeen-catering-erp" ? "doorbeen" : project.slug === "ips-erp" ? "ips" : undefined;
+      // The phone ignores this unless it stands at this section
+      handleFace(faceOf(project), { erpPortal, section: sectionKey });
+    };
+    if (seen) openOnPhone();
+    window.addEventListener("zevo:work-sync", openOnPhone);
+    return () => window.removeEventListener("zevo:work-sync", openOnPhone);
+  }, [active, seen, handleFace, list, faceOf, sectionKey]);
 
   const go = useCallback(
     (n) => {
@@ -321,7 +324,7 @@ export default function WorkShowcase({
     [list]
   );
 
-  const { attrs, headerClass } = sectionLayoutProps(sectionKey, layoutOptions, "right");
+  const { attrs } = sectionLayoutProps(sectionKey, layoutOptions, "right");
 
   if (list.length === 0) return null;
 
@@ -330,17 +333,8 @@ export default function WorkShowcase({
       className="section-wrap content-grid work-section"
       {...attrs}
     >
-      <div className={headerClass}>
-        {content.tag && <span className="section-tag">{content.tag}</span>}
-        <h2 className="section-title">
-          {content.titleLead}{" "}
-          {content.titleAccent && <em>{content.titleAccent}</em>}
-          {content.titleTail || "."}
-        </h2>
-        {content.subtext && <p className="section-subtext">{content.subtext}</p>}
-      </div>
-
-      <div className="stage-slot" aria-hidden="true" />
+      {/* The heading stands over the projects: the phone keeps the right side */}
+      <SectionHeader content={content} className="section-header-left" fallbackTail="." />
 
       <div className="work-scroller" ref={scrollerRef} style={{ "--panels": list.length }}>
         <div className="work-sticky" ref={stickyRef}>
@@ -376,14 +370,10 @@ export default function WorkShowcase({
                           onError={filmErrors[project.slug]}
                         />
                       )}
-                      <span className="work-media-label">
-                        {film ? <i className="recording-dot" /> : <i className="work-media-dot" />}
-                        {reel?.kicker || `${pad(i + 1)} // ${(project.industry || "CASE STUDY").toUpperCase()}`}
-                      </span>
                     </div>
 
                     <div className="work-info">
-                      <span className="case-num">{project.status}</span>
+                      <p className="work-status">{tidyLabel(project.status)}</p>
                       <h3 className="work-title">
                         <a href={`/work/${project.slug}`}>{project.cardTitle}</a>
                       </h3>
@@ -397,11 +387,11 @@ export default function WorkShowcase({
                         ))}
                       </ul>
                       <div className="case-links">
-                        <a href={`/work/${project.slug}`} className="case-link" data-cursor="READ">
-                          Read the case study →
+                        <a href={`/work/${project.slug}`} className="case-link">
+                          Read the case study
                         </a>
-                        <a href={`/?need=${project.chip}#contact`} className="case-link case-link--out" data-cursor="START">
-                          {project.tone === "product" ? "Ask for a demo →" : "Start a similar project →"}
+                        <a href={`/?need=${project.chip}#contact`} className="case-link case-link--out">
+                          {project.tone === "product" ? "Ask for a demo" : "Start a similar project"}
                         </a>
                       </div>
                     </div>
@@ -422,7 +412,6 @@ export default function WorkShowcase({
                     className={`work-index-item ${i === active ? "is-on" : ""}`}
                     aria-current={i === active ? "true" : undefined}
                     aria-label={`${project.name}, ${project.kind}`}
-                    data-cursor="SHOW"
                     onClick={() => go(i)}
                   >
                     <span className="work-index-num" aria-hidden="true">

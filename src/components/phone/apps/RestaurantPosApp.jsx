@@ -10,11 +10,13 @@ const MENU = [
   { id: "paneer", name: "Paneer Tikka", price: 280 },
   { id: "dal", name: "Dal Makhani", price: 240 },
   { id: "naan", name: "Butter Naan", price: 60 },
+  { id: "biryani", name: "Veg Biryani", price: 260 },
+  { id: "lassi", name: "Sweet Lassi", price: 90 },
 ];
 const VIEWS = [
   { id: "order", label: "Order", title: "Table 7" },
   { id: "kitchen", label: "Kitchen", title: "Kitchen screen" },
-  { id: "bill", label: "Bill", title: "Bill · Table 7" },
+  { id: "bill", label: "Bill", title: "Table 7, bill" },
 ];
 const PAY = [
   { id: "upi", label: "UPI", Icon: Smartphone },
@@ -33,7 +35,7 @@ const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 export default function RestaurantPosApp({ onNotify, active = true }) {
   const [view, setView] = useState("order");
   const [manual, setManual] = useState(false);
-  const [qty, setQty] = useState({ paneer: 1, dal: 1, naan: 4 });
+  const [qty, setQty] = useState({ paneer: 1, dal: 1, naan: 4, biryani: 0, lassi: 2 });
   const [sent, setSent] = useState(false);
   const [elapsed, setElapsed] = useState(4);
   const [pay, setPay] = useState("upi");
@@ -76,21 +78,21 @@ export default function RestaurantPosApp({ onNotify, active = true }) {
     setSent(true);
     setElapsed(0);
     go("kitchen");
-    onNotify?.("Table 7 · in the kitchen in 3.2 s");
+    onNotify?.("In the kitchen in 3.2 s");
   };
 
   const collect = () => {
     setManual(true);
     setPaid(true);
     const method = PAY.find((p) => p.id === pay)?.label || "UPI";
-    onNotify?.(`Paid ${money(total)} · ${method}`);
+    onNotify?.(`${money(total)} paid by ${method}`);
   };
 
   return (
-    <div className="pa-app">
+    <div className="pa-app" data-accent="orange">
       <div className="pa-toprow">
         <span className="pa-pill is-grey">12 tables live</span>
-        <span className="pa-avatar" aria-hidden="true" style={{ background: "linear-gradient(140deg, #2fd27a, #1fa855)" }}>
+        <span className="pa-avatar" aria-hidden="true" style={{ background: "linear-gradient(140deg, #ffb066, #f0701a)" }}>
           FM
         </span>
       </div>
@@ -112,7 +114,7 @@ export default function RestaurantPosApp({ onNotify, active = true }) {
               </span>
               <div className="pa-row-main">
                 <span className="pa-row-title">Ordered from the table QR</span>
-                <span className="pa-row-meta">No app to install · straight to the kitchen</span>
+                <span className="pa-row-meta">No app to install</span>
               </div>
             </div>
             <div className="pa-list">
@@ -123,7 +125,7 @@ export default function RestaurantPosApp({ onNotify, active = true }) {
                     <span className="pa-row-title">{d.name}</span>
                     <span className="pa-row-meta">₹{d.price}</span>
                   </div>
-                  <div className="pa-stepper">
+                  <div className={`pa-stepper ${qty[d.id] ? "" : "is-empty"}`}>
                     <button type="button" aria-label={`Remove ${d.name}`} onClick={() => change(d.id, -1)}>
                       <Minus size={11} />
                     </button>
@@ -135,9 +137,23 @@ export default function RestaurantPosApp({ onNotify, active = true }) {
                 </div>
               ))}
             </div>
-            <button type="button" className={`pa-btn ${sent ? "is-done" : ""}`} onClick={send}>
+            <div className="pa-card">
+              <div className="pa-bill-row">
+                <span>Dishes</span>
+                <span>{money(subtotal)}</span>
+              </div>
+              <div className="pa-bill-row">
+                <span>GST 5%</span>
+                <span>{money(cgst * 2)}</span>
+              </div>
+              <div className="pa-bill-row is-total">
+                <span>Total</span>
+                <span>{money(total)}</span>
+              </div>
+            </div>
+            <button type="button" className={`pa-btn pa-btn--end ${sent ? "is-done" : ""}`} onClick={send}>
               {sent ? <Check size={14} /> : null}
-              {sent ? "Sent to kitchen" : `Send to kitchen · ${money(subtotal)}`}
+              {sent ? "Sent to the kitchen" : "Send to the kitchen"}
             </button>
           </>
         )}
@@ -148,7 +164,7 @@ export default function RestaurantPosApp({ onNotify, active = true }) {
               <Zap size={16} />
               <div>
                 <b>3.2 s</b>
-                <div>from QR order to this screen · target under 5 s</div>
+                <div>from the table to this screen</div>
               </div>
             </div>
             <div className="pa-kds">
@@ -208,7 +224,7 @@ export default function RestaurantPosApp({ onNotify, active = true }) {
                 <span>{money(cgst)}</span>
               </div>
               <div className="pa-bill-row is-total">
-                <span>Total · 5% GST</span>
+                <span>Total</span>
                 <span>{money(total)}</span>
               </div>
             </div>
@@ -230,9 +246,15 @@ export default function RestaurantPosApp({ onNotify, active = true }) {
                 </button>
               ))}
             </div>
-            <button type="button" className={`pa-btn ${paid ? "is-done" : ""}`} onClick={collect}>
+            <div className="pa-paywith" data-method={pay}>
+              {pay === "upi" ? <QrCode size={92} strokeWidth={1.4} /> : null}
+              {pay === "card" ? <CreditCard size={58} strokeWidth={1.2} /> : null}
+              {pay === "cash" ? <Banknote size={58} strokeWidth={1.2} /> : null}
+              <span>{pay === "upi" ? "Scan with any UPI app" : pay === "card" ? "Tap or insert the card" : "Count the cash"}</span>
+            </div>
+            <button type="button" className={`pa-btn pa-btn--end ${paid ? "is-done" : ""}`} onClick={collect}>
               {paid ? <Check size={14} /> : null}
-              {paid ? `Paid · ${PAY.find((p) => p.id === pay)?.label}` : `Collect ${money(total)}`}
+              {paid ? `Paid by ${PAY.find((p) => p.id === pay)?.label}` : `Collect ${money(total)}`}
             </button>
           </>
         )}

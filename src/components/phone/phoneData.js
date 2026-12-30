@@ -6,6 +6,7 @@ export const PHONE_APPS = [
     face: 0,
     code: "01",
     shortLabel: "ERP",
+    name: "ERP",
     sectorLabel: "01 // CUSTOM ERP",
     appName: "IPS ERP & Doorbeen",
     chip: "erp",
@@ -16,6 +17,7 @@ export const PHONE_APPS = [
     face: 1,
     code: "02",
     shortLabel: "WEB",
+    name: "Website",
     sectorLabel: "02 // WEBSITES & 3D",
     appName: "Agarwal Hospital EN/HI",
     chip: "interactive",
@@ -26,6 +28,7 @@ export const PHONE_APPS = [
     face: 2,
     code: "03",
     shortLabel: "WA BOT",
+    name: "WhatsApp",
     sectorLabel: "03 // WHATSAPP AUTOMATION",
     appName: "WhatsApp Ops Bot",
     chip: "automation",
@@ -36,6 +39,7 @@ export const PHONE_APPS = [
     face: 3,
     code: "04",
     shortLabel: "FILMS",
+    name: "Films",
     sectorLabel: "04 // PRODUCT FILMS",
     appName: "Product Reel Studio",
     chip: "motion",
@@ -46,6 +50,7 @@ export const PHONE_APPS = [
     face: 4,
     code: "05",
     shortLabel: "POS",
+    name: "Restaurant",
     sectorLabel: "05 // WEB APPS & SAAS",
     appName: "Restaurant QR & POS",
     chip: "webapp",
@@ -56,6 +61,7 @@ export const PHONE_APPS = [
     face: 5,
     code: "06",
     shortLabel: "MOBILE",
+    name: "Field app",
     sectorLabel: "06 // MOBILE APPS",
     appName: "Field App & PWA",
     chip: "mobile",
@@ -95,6 +101,16 @@ export const WORK_TO_PHONE_CONTEXT = {
   "restaurant-ordering-billing": { face: 4 },
   "agarwal-hospital-website": { face: 1 },
 };
+
+// The enquiry form sits after the six apps
+export const ENQUIRY_INDEX = PHONE_APPS.length;
+
+// Where a screen sits in the row of apps, so the phone knows whether a change
+// is a swipe forwards or back. Doorbeen lives just behind IPS in the ERP app.
+export function appPosition(screen, face, erpPortal) {
+  if (screen === "enquiry") return ENQUIRY_INDEX;
+  return face + (face === 0 && erpPortal === "doorbeen" ? 0.5 : 0);
+}
 
 // Maps a #contact chip id to the matching mini-app index
 export const CHIP_TO_FACE = {

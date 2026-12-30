@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { usePathname } from "next/navigation";
-import { MessageSquare, Calculator, X, ArrowRight, CheckCircle2 } from "lucide-react";
+import { MessageSquare, Calculator, X, CheckCircle2 } from "lucide-react";
 import { submitEnquiry } from "@/app/actions/enquiry";
 import { DEFAULT_SITE_SETTINGS } from "@/lib/cms/defaults";
+import { tidyLabel } from "@/lib/labels";
 import { checkEnquiry, composeEnquiry, mailtoLink, enquirySubject, whatsappLink } from "@/lib/enquiry";
 import {
   ESTIMATOR_CATEGORIES,
@@ -149,15 +150,15 @@ export default function LeadCaptureDrawer({ siteSettings = DEFAULT_SITE_SETTINGS
         <button
           type="button"
           className="zevo-lead-pill interactive-zone"
-          data-cursor="CHAT"
+          aria-label={tidyLabel(cfg.pillLabel || "Free tech audit")}
           onClick={() => {
             setResult(null);
             setError("");
             setOpen(true);
           }}
         >
-          <span className="live-dot" />
-          <span>{cfg.pillLabel || "FREE TECH AUDIT"}</span>
+          <MessageSquare size={18} strokeWidth={2.1} aria-hidden="true" />
+          <span>{tidyLabel(cfg.pillLabel || "Free tech audit")}</span>
         </button>
       )}
 
@@ -165,7 +166,6 @@ export default function LeadCaptureDrawer({ siteSettings = DEFAULT_SITE_SETTINGS
         <aside className="zevo-lead-drawer interactive-zone" role="dialog" aria-label="Quick callback and estimate">
           <div className="zevo-lead-head">
             <div>
-              <div className="zevo-lead-kicker">DIRECT TO STUDIO INBOX</div>
               <strong>{cfg.heading || "Need software built?"}</strong>
             </div>
             <button type="button" className="zevo-lead-close" aria-label="Close" onClick={() => setOpen(false)}>
@@ -185,7 +185,7 @@ export default function LeadCaptureDrawer({ siteSettings = DEFAULT_SITE_SETTINGS
                 }}
               >
                 <MessageSquare size={13} />
-                <span>Quick Callback</span>
+                <span>Quick callback</span>
               </button>
               <button
                 type="button"
@@ -197,7 +197,7 @@ export default function LeadCaptureDrawer({ siteSettings = DEFAULT_SITE_SETTINGS
                 }}
               >
                 <Calculator size={13} />
-                <span>Cost &amp; Time Estimator</span>
+                <span>Cost and time</span>
               </button>
             </div>
           )}
@@ -214,23 +214,22 @@ export default function LeadCaptureDrawer({ siteSettings = DEFAULT_SITE_SETTINGS
               {result.estimate && (
                 <div className="zevo-estimate-box">
                   <div>
-                    <span>FIRST DEMO</span>
+                    <span>First demo</span>
                     <strong>{result.estimate.firstDemo}</strong>
                   </div>
                   <div>
-                    <span>GO LIVE</span>
+                    <span>Go live</span>
                     <strong>{result.estimate.launchWindow}</strong>
                   </div>
                   <div>
-                    <span>TYPICAL INVESTMENT</span>
+                    <span>Typical cost</span>
                     <strong>{result.estimate.rangeHint}</strong>
                   </div>
                 </div>
               )}
               {result.whatsappUrl && (
                 <a href={result.whatsappUrl} target="_blank" rel="noopener noreferrer" className="btn-action-primary">
-                  <span>Continue on WhatsApp</span>
-                  <ArrowRight size={14} />
+                  Continue on WhatsApp
                 </a>
               )}
               <button
@@ -287,7 +286,7 @@ export default function LeadCaptureDrawer({ siteSettings = DEFAULT_SITE_SETTINGS
                       </select>
                     </div>
                     <div>
-                      <label>Target Start</label>
+                      <label>Target start</label>
                       <select value={timelineId} onChange={(e) => setTimelineId(e.target.value)}>
                         {ESTIMATOR_TIMELINES.map((t) => (
                           <option key={t.id} value={t.id}>
@@ -371,12 +370,11 @@ export default function LeadCaptureDrawer({ siteSettings = DEFAULT_SITE_SETTINGS
                 <button type="submit" className="btn-action-primary" disabled={pending}>
                   <span>
                     {pending
-                      ? "Saving..."
+                      ? "Saving…"
                       : tab === "estimator"
-                        ? "Unlock My Estimate"
-                        : "Save & Request Callback"}
+                        ? "Show my estimate"
+                        : "Request a callback"}
                   </span>
-                  <ArrowRight size={14} />
                 </button>
                 {siteSettings?.whatsapp && (
                   <button
@@ -385,7 +383,7 @@ export default function LeadCaptureDrawer({ siteSettings = DEFAULT_SITE_SETTINGS
                     disabled={pending}
                     onClick={(e) => handleSubmit(e, true)}
                   >
-                    <span>Save &amp; Chat on WhatsApp</span>
+                    Chat on WhatsApp
                   </button>
                 )}
               </div>

@@ -1,30 +1,29 @@
-import { Plus_Jakarta_Sans, Instrument_Serif, Space_Mono } from "next/font/google";
+import { Inter, Mona_Sans } from "next/font/google";
 import { cacheLife } from "next/cache";
 import "./globals.css";
+import "./sections.css";
+import "./templates.css";
 import JsonLd from "@/components/JsonLd";
 import { getPublishedPagesByType, getSiteSettings, getThemeConfig } from "@/lib/cms/queries";
 import { buildThemeCss } from "@/lib/cms/themeCss";
 
 // Self-hosted through next/font: no render-blocking request to Google
-const jakarta = Plus_Jakarta_Sans({
+// The site's typeface. Its width can be varied, so headings run a little wide,
+// like the ZEVO wordmark, while running text keeps its normal width.
+const mona = Mona_Sans({
   subsets: ["latin"],
+  axes: ["wdth"],
   display: "swap",
-  variable: "--font-jakarta",
+  variable: "--font-mona",
 });
 
-const instrument = Instrument_Serif({
+// Only for the apps on the phone's screen, where Apple's own system font is
+// not available. Not preloaded: the phone starts after the page is readable.
+const inter = Inter({
   subsets: ["latin"],
-  weight: "400",
-  style: ["italic"],
   display: "swap",
-  variable: "--font-instrument",
-});
-
-const spaceMono = Space_Mono({
-  subsets: ["latin"],
-  weight: ["400", "700"],
-  display: "swap",
-  variable: "--font-space-mono",
+  preload: false,
+  variable: "--font-inter",
 });
 
 const DEFAULT_SITE_URL = "https://www.zevotechnologies.com";
@@ -149,7 +148,7 @@ export default async function RootLayout({ children }) {
       lang="en-IN"
       data-scroll-behavior="smooth"
       data-theme-mode={theme.active_mode}
-      className={`${jakarta.variable} ${instrument.variable} ${spaceMono.variable}${startDark ? " dark-chapter" : ""}`}
+      className={`${mona.variable} ${inter.variable}${startDark ? " dark-chapter" : ""}`}
       suppressHydrationWarning
     >
       <head>

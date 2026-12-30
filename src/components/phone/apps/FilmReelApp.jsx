@@ -1,51 +1,40 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { Pause, Play } from "lucide-react";
 
-// Product films: no finished videos ship with the site yet, so this plays an
-// animated storyboard of three real projects, with play/pause, a scrubber
-// with chapter marks and a 16:9 / 9:16 switch.
+// Product films: storyboards of three real projects, cut from their real
+// screens, with play and pause, a scrubber with chapter marks and a switch
+// between the wide format and the upright one for Reels.
 const CHAPTERS = [
-  { id: "erp", tag: "IPS ERP", title: "IPS ERP", caption: "Attendance, marks and fees in one app" },
-  { id: "doorbeen", tag: "DOORBEEN", title: "Doorbeen", caption: "Three kitchens, one live P&L" },
-  { id: "pos", tag: "RESTAURANT SAAS", title: "Restaurant SaaS", caption: "QR order to kitchen in under 5 seconds" },
+  {
+    id: "erp",
+    title: "IPS ERP",
+    line: "Every class, every mark.",
+    caption: "Attendance, marks and placements in one system",
+    src: "/photos/work-ips-erp.jpg",
+  },
+  {
+    id: "doorbeen",
+    title: "Doorbeen",
+    line: "Every feast, planned.",
+    caption: "Menus, events and stock for three branches",
+    src: "/photos/work-doorbeen.jpg",
+  },
+  {
+    id: "pos",
+    title: "Restaurant SaaS",
+    line: "Order. Cook. Bill.",
+    caption: "From QR order to kitchen in under 5 seconds",
+    src: "/photos/work-restaurant.jpg",
+  },
 ];
 const CHAPTER_SECONDS = 10;
 const TOTAL = CHAPTERS.length * CHAPTER_SECONDS;
 const TICK = 0.25;
 
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-
-function Scene({ chapter }) {
-  return (
-    <div className={`pa-scene is-${chapter.id}`}>
-      <span className="pa-scene-tag">{chapter.tag}</span>
-      {chapter.id === "erp" && (
-        <div className="pa-scene-art" aria-hidden="true">
-          <span style={{ height: "42%" }} />
-          <span style={{ height: "66%" }} />
-          <span style={{ height: "54%" }} />
-          <span style={{ height: "82%" }} />
-          <span style={{ height: "96%" }} />
-        </div>
-      )}
-      {chapter.id === "doorbeen" && (
-        <div className="pa-scene-tiles" aria-hidden="true">
-          <span>DB Outdoors</span>
-          <span>Flatbreads</span>
-          <span>Roti Rasta</span>
-        </div>
-      )}
-      {chapter.id === "pos" && (
-        <div className="pa-scene-flow" aria-hidden="true">
-          <span>QR order</span>→<span>Kitchen</span>→<span>Bill</span>
-        </div>
-      )}
-      <div className="pa-scene-caption">{chapter.caption}</div>
-    </div>
-  );
-}
 
 export default function FilmReelApp({ onNotify, active = true }) {
   const [playing, setPlaying] = useState(true);
@@ -77,16 +66,15 @@ export default function FilmReelApp({ onNotify, active = true }) {
   const jump = (i) => {
     setTime(i * CHAPTER_SECONDS);
     setPlaying(true);
-    onNotify?.(`Chapter · ${CHAPTERS[i].title}`);
   };
 
   const pickAspect = (next) => {
     setAspect(next);
-    onNotify?.(next === "wide" ? "Format · 16:9 for web" : "Format · 9:16 for Reels");
+    onNotify?.(next === "wide" ? "Wide, for your website" : "Upright, for Reels");
   };
 
   return (
-    <div className="pa-app" style={{ paddingTop: 0 }}>
+    <div className="pa-app pa-app--bare">
       <div className="pa-film">
         <div className="pa-film-top">
           <b>Product films</b>
@@ -101,9 +89,17 @@ export default function FilmReelApp({ onNotify, active = true }) {
         </div>
 
         <div className="pa-player-wrap">
-          <div className={`pa-player ${aspect === "wide" ? "is-wide" : "is-tall"} ${playing ? "" : "is-paused"}`}>
-            <Scene key={chapter.id} chapter={chapter} />
+          <div className={`pa-player ${aspect === "wide" ? "is-wide" : "is-tall"} ${playing && active ? "" : "is-paused"}`}>
+            <div key={chapter.id} className={`pa-scene is-${chapter.id}`}>
+              <Image src={chapter.src} alt="" fill sizes="300px" />
+              <span className="pa-scene-caption">{chapter.line}</span>
+            </div>
           </div>
+        </div>
+
+        <div className="pa-now">
+          <b>{chapter.title}</b>
+          <span>{chapter.caption}</span>
         </div>
 
         <div className="pa-controls">
@@ -126,17 +122,18 @@ export default function FilmReelApp({ onNotify, active = true }) {
         <div className="pa-chapters">
           {CHAPTERS.map((c, i) => (
             <button key={c.id} type="button" className={`pa-chapter ${i === index ? "is-on" : ""}`} onClick={() => jump(i)}>
-              <span className={`pa-chapter-thumb is-${c.id}`} />
-              <div>
+              <span className="pa-chapter-thumb">
+                <Image src={c.src} alt="" fill sizes="96px" />
+              </span>
+              <span className="pa-chapter-text">
                 <b>{c.title}</b>
-                <small>{c.caption}</small>
-              </div>
-              <small style={{ fontSize: 8.5, opacity: 0.55 }}>0:{CHAPTER_SECONDS}</small>
+                <small>0:{CHAPTER_SECONDS}</small>
+              </span>
             </button>
           ))}
         </div>
 
-        <p className="pa-film-note">Storyboard preview · final films are cut from your real product</p>
+        <p className="pa-film-note">Storyboards from real screens. Final films are cut from your product.</p>
       </div>
     </div>
   );

@@ -150,11 +150,11 @@ export default function ReelFilm({ film, poster, label, loop, timecodeRef, progr
         onClick={toggle}
       />
       {!playing && (
-        <button type="button" className="reel-play" aria-label="Play film" data-cursor="PLAY" onClick={toggle}>
+        <button type="button" className="reel-play" aria-label="Play film" onClick={toggle}>
           <span aria-hidden="true" />
         </button>
       )}
-      <button type="button" className="reel-full" data-cursor="FULL SCREEN" onClick={openFullScreen}>
+      <button type="button" className="reel-full" onClick={openFullScreen}>
         FULL SCREEN + SOUND
       </button>
     </>

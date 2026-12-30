@@ -2,161 +2,130 @@
 
 import { useEffect, useRef } from "react";
 import Image from "next/image";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { gsap } from "@/lib/gsap";
+import { getMotionMode } from "@/lib/motion";
+import { tidyLabel } from "@/lib/labels";
 import { sectionLayoutProps } from "@/lib/cms/sectionLayout";
 
-export default function HeroSection({
-  sectionKey = "hero",
-  content = {},
-  layoutOptions = {},
-}) {
-  const m1Ref = useRef(null);
-  const m3Ref = useRef(null);
+// "2 Wks" reads better written out
+const unit = (suffix) => (/^wks?$/i.test(String(suffix || "").trim()) ? "weeks" : suffix);
+
+export default function HeroSection({ sectionKey = "hero", content = {}, layoutOptions = {} }) {
   const deckRef = useRef(null);
-
   const metrics = Array.isArray(content.metrics) ? content.metrics : [];
-  const firstAnimatedMetric = metrics.find((m, i) => i === 0 && m.animateCount);
-  const thirdAnimatedMetric = metrics.find((m, i) => i === 2 && m.animateCount);
 
+  // Figures marked "count up" in the admin run to their value as they appear
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    gsap.registerPlugin(ScrollTrigger);
-
-    const trigger = ScrollTrigger.create({
-      trigger: deckRef.current,
-      start: "top 92%",
-      once: true,
-      onEnter: () => {
-        if (m1Ref.current && firstAnimatedMetric) {
-          gsap.fromTo(
-            m1Ref.current,
-            { innerText: firstAnimatedMetric.animateFrom ?? 1 },
-            {
-              innerText: firstAnimatedMetric.animateTo ?? (Number(firstAnimatedMetric.value) || 2),
-              duration: 0.8,
-              snap: { innerText: 1 },
+    const deck = deckRef.current;
+    if (!deck || getMotionMode() === "calm" || !("IntersectionObserver" in window)) return undefined;
+    const tweens = [];
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        deck.querySelectorAll("[data-count-to]").forEach((el) => {
+          const text = el.textContent;
+          const state = { n: Number(el.dataset.countFrom) || 0 };
+          tweens.push(
+            gsap.to(state, {
+              n: Number(el.dataset.countTo),
+              duration: 1.1,
               ease: "power2.out",
-            }
+              onUpdate: () => {
+                el.textContent = String(Math.round(state.n));
+              },
+              onComplete: () => {
+                el.textContent = text;
+              },
+            })
           );
-        }
-        if (m3Ref.current && thirdAnimatedMetric) {
-          gsap.fromTo(
-            m3Ref.current,
-            { innerText: thirdAnimatedMetric.animateFrom ?? 0 },
-            {
-              innerText: thirdAnimatedMetric.animateTo ?? (Number(thirdAnimatedMetric.value) || 100),
-              duration: 1.4,
-              snap: { innerText: 1 },
-              ease: "power2.out",
-            }
-          );
-        }
+        });
       },
-    });
-
+      { threshold: 0.4 }
+    );
+    observer.observe(deck);
     return () => {
-      trigger.kill();
+      observer.disconnect();
+      tweens.forEach((t) => t.progress(1).kill());
     };
-  }, [firstAnimatedMetric, thirdAnimatedMetric]);
+  }, []);
 
   const { attrs } = sectionLayoutProps(sectionKey, layoutOptions, "left");
-  const headlineLines = Array.isArray(content.headlineLines) ? content.headlineLines : [];
-  const heroImage = content.heroImage && content.heroImage.src ? content.heroImage : null;
+  const headline = (Array.isArray(content.headlineLines) ? content.headlineLines : [])
+    .map((line) => line.text)
+    .join(" ")
+    .split(/\s+/)
+    .filter(Boolean);
+  const heroImage = content.heroImage?.src ? content.heroImage : null;
+  const { primaryCta, secondaryCta } = content;
 
   return (
-    <section
-      className="hero-section content-grid"
-      {...attrs}
-    >
-      {content.statusPillText && (
-        <div className="hero-status-pill interactive-zone">
-          <span className="live-dot" />
-          <span>{content.statusPillText}</span>
-        </div>
-      )}
+    <section className="hero-section content-grid" {...attrs}>
+      <div className="hero-copy interactive-zone">
+        {content.statusPillText && (
+          <p className="hero-status">
+            <span className="live-dot" aria-hidden="true" />
+            {tidyLabel(content.statusPillText)}
+          </p>
+        )}
 
-      <h1 className="hero-headline">
-        {headlineLines.map((line, i) => (
-          <span key={`${line.text}-${i}`}>
-            <span className="hl-line">
-              {line.isAccentSerif ? <span className="serif-em">{line.text}</span> : line.text}
+        <h1 className="hero-headline" aria-label={headline.join(" ")}>
+          {headline.map((word, i) => (
+            <span key={`${word}-${i}`} aria-hidden="true">
+              <span className="hl-word" style={{ "--i": i }}>
+                {word}
+              </span>{" "}
             </span>
-            {i < headlineLines.length - 1 ? " " : ""}
-          </span>
-        ))}
-      </h1>
+          ))}
+        </h1>
 
-      {content.subheadline && <p className="hero-subhead">{content.subheadline}</p>}
+        {content.subheadline && <p className="hero-subhead">{content.subheadline}</p>}
 
-      <div className="hero-lower-deck">
-        {(content.heroImage?.src || content.manifestoText || content.primaryCta || content.secondaryCta) && (
-          <div className="hero-manifesto-card interactive-zone tilt-card">
-            {heroImage && (
-              <figure className="hero-photo-frame">
-                <Image
-                  src={heroImage.src}
-                  alt={heroImage.alt || "Featured visual"}
-                  fill
-                  priority
-                  sizes="(max-width: 1024px) 100vw, 560px"
-                />
-              </figure>
+        {(primaryCta || secondaryCta) && (
+          <div className="hero-cta-cluster">
+            {primaryCta && (
+              <a href={primaryCta.href} className="btn-action-primary">
+                {tidyLabel(primaryCta.label)}
+              </a>
             )}
-            {content.manifestoText && (
-              <p style={{ fontSize: "0.95rem", color: "var(--ink-secondary)", lineHeight: "1.65" }}>
-                {content.manifestoText}
-              </p>
-            )}
-            {(content.primaryCta || content.secondaryCta) && (
-              <div className="hero-cta-cluster">
-                {content.primaryCta && (
-                  <a
-                    href={content.primaryCta.href}
-                    className="btn-action-primary"
-                    data-cursor={content.primaryCta.cursor || "START"}
-                  >
-                    <span>{content.primaryCta.label}</span>
-                    <span>→</span>
-                  </a>
-                )}
-                {content.secondaryCta && (
-                  <a
-                    href={content.secondaryCta.href}
-                    className="btn-action-secondary"
-                    data-cursor={content.secondaryCta.cursor || "WORK"}
-                  >
-                    <span>{content.secondaryCta.label}</span>
-                  </a>
-                )}
-              </div>
+            {secondaryCta && (
+              <a href={secondaryCta.href} className="btn-action-secondary">
+                {tidyLabel(secondaryCta.label)}
+              </a>
             )}
           </div>
         )}
-
-        {metrics.length > 0 && (
-          <div className="hero-metrics-deck interactive-zone" ref={deckRef}>
-            {metrics.map((m, i) => {
-              const refProp = i === 0 && m.animateCount ? m1Ref : i === 2 && m.animateCount ? m3Ref : undefined;
-              return (
-                <div key={`${m.label}-${i}`} className="metric-item tilt-card">
-                  <div className="val">
-                    {m.prefix || null}
-                    <span id={`mCount${i + 1}`} ref={refProp}>
-                      {m.value}
-                    </span>
-                    <span>{m.suffix || ""}</span>
-                  </div>
-                  <span className="lbl">{m.label}</span>
-                </div>
-              );
-            })}
-          </div>
+        {content.manifestoText && <p className="hero-note">{content.manifestoText}</p>}
+        {heroImage && (
+          <figure className="hero-photo-frame">
+            <Image src={heroImage.src} alt={heroImage.alt || ""} fill priority sizes="(max-width: 1024px) 100vw, 720px" />
+          </figure>
         )}
       </div>
 
-      {/* Phones & tablets: live interactive app demo below primary CTAs & metrics so above-the-fold copy stays clean */}
+      {/* Phones and tablets: the live phone stands here, right under the buttons */}
       <div className="stage-slot stage-slot--hero" />
+
+      {metrics.length > 0 && (
+        <dl className="hero-metrics-deck interactive-zone" ref={deckRef}>
+          {metrics.map((m, i) => (
+            <div key={`${m.label}-${i}`} className="metric-item">
+              <dt>{tidyLabel(m.label)}</dt>
+              <dd>
+                {m.prefix || null}
+                {m.animateCount && Number.isFinite(Number(m.animateTo ?? m.value)) ? (
+                  <span data-count-from={m.animateFrom ?? 0} data-count-to={m.animateTo ?? m.value}>
+                    {m.value}
+                  </span>
+                ) : (
+                  m.value
+                )}
+                {m.suffix ? <span className={/^[a-z]/i.test(m.suffix) ? "metric-unit" : undefined}>{unit(m.suffix)}</span> : null}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
     </section>
   );
 }

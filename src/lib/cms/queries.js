@@ -168,9 +168,11 @@ export async function getAllPublishedPages() {
   if (!supabase) {
     try {
       const local = await readLocalCmsData();
-      return (local.pages || [])
-        .filter((p) => p.status === "published")
-        .sort((a, b) => (a.display_order || 0) - (b.display_order || 0));
+      return modernizeCopy(
+        (local.pages || [])
+          .filter((p) => p.status === "published")
+          .sort((a, b) => (a.display_order || 0) - (b.display_order || 0))
+      );
     } catch {
       return buildDefaultSeedPages();
     }
@@ -183,7 +185,7 @@ export async function getAllPublishedPages() {
       .eq("status", "published")
       .order("display_order", { ascending: true });
     if (error || !data || data.length === 0) return buildDefaultSeedPages();
-    return data;
+    return modernizeCopy(data);
   } catch {
     return buildDefaultSeedPages();
   }

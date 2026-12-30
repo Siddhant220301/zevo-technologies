@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { Moon, RotateCcw, Sun } from "lucide-react";
 import "@/components/phone/phone.css";
 import PhoneChassis from "@/components/phone/PhoneChassis";
+import PhoneDock from "@/components/phone/PhoneDock";
 import PhoneOS, { PhoneDynamicIsland } from "@/components/phone/PhoneOS";
-import { HOME_SECTION_APPS, HOME_SECTION_NAMES, PHONE_APPS } from "@/components/phone/phoneData";
+import { VIEW_H, VIEW_W } from "@/components/phone/motion/usePhoneMotion.js";
+import { ENQUIRY_INDEX, HOME_SECTION_APPS, HOME_SECTION_NAMES, PHONE_APPS } from "@/components/phone/phoneData";
 import { DEFAULT_DIE_FACE_COLORS, DEFAULT_PHONE_CONFIG } from "@/lib/cms/defaults";
 
 // Admin → Theme → Phone: everything about the 3D phone on the website, with
@@ -20,21 +22,28 @@ const LEANS = [
   { id: "gentle", label: "Gentle" },
   { id: "normal", label: "Lively" },
 ];
-const ENQUIRY_PREVIEW = 6;
 
 function PhonePreview({ phone, previewApp, onPreviewApp, previewDark, yaw, showCue }) {
   const chassisRef = useRef(null);
-  const lightRef = useRef(null);
+  const rendererRef = useRef(null);
+  const fallbackRef = useRef(null);
+  const [body, setBody] = useState(null);
 
   // The site's stage normally sets the pose; here a slider does
   useEffect(() => {
-    const el = chassisRef.current;
-    if (el) el.style.transform = `rotateY(${yaw}deg) rotateX(4deg)`;
-    lightRef.current?.update(yaw, 4, 0);
-  }, [yaw]);
+    const pose = { yaw, pitch: 4, roll: 0 };
+    if (chassisRef.current) chassisRef.current.style.transform = `rotateY(${yaw}deg) rotateX(4deg)`;
+    const natural = phone.finish === "natural" || (phone.finish !== "black" && previewDark);
+    const renderer = rendererRef.current;
+    if (renderer?.ready) {
+      renderer.resize(VIEW_W, VIEW_H, Math.min(window.devicePixelRatio || 1, 2) * 1.2);
+      renderer.draw({ ...pose, finish: natural ? 1 : 0, night: previewDark ? 1 : 0, screenOn: 1, glass: 0.08 });
+    } else {
+      fallbackRef.current?.update(pose);
+    }
+  }, [yaw, body, previewDark, phone.finish]);
 
-  const isEnquiry = previewApp === ENQUIRY_PREVIEW;
-  const activeApp = isEnquiry ? { code: "07" } : PHONE_APPS[previewApp];
+  const isEnquiry = previewApp === ENQUIRY_INDEX;
 
   return (
     <div
@@ -50,48 +59,26 @@ function PhonePreview({ phone, previewApp, onPreviewApp, previewDark, yaw, showC
       }}
     >
       <div style={{ transform: "scale(0.76)", transformOrigin: "top center", marginTop: 26 }}>
-        <div className={`phone-stage-rig ${previewDark ? "is-dark" : "is-light"} ${phone.float ? "" : "no-float"}`}>
+        <div className={`phone-stage-rig ${previewDark ? "is-dark" : "is-light"}`} data-arrived="" style={{ opacity: 1 }}>
           <PhoneChassis
             isDark={previewDark}
             finish={phone.finish}
             chassisRef={chassisRef}
-            lightRef={lightRef}
-            islandContent={
-              <PhoneDynamicIsland
-                cueDismissed={!showCue}
-                islandToast={null}
-                activeApp={activeApp}
-                cueText={phone.cueText}
-              />
-            }
+            rendererRef={rendererRef}
+            fallbackRef={fallbackRef}
+            onBody={setBody}
+            islandContent={<PhoneDynamicIsland cueDismissed={!showCue} islandToast={null} cueText={phone.cueText} />}
           >
             <PhoneOS faceIndex={isEnquiry ? 0 : previewApp} screen={isEnquiry ? "enquiry" : "app"} isDark={previewDark} />
           </PhoneChassis>
 
           {phone.showSwitcher && (
-            <div className="zevo-phone-dock" role="toolbar" aria-label="Preview app">
-              <div className="zevo-phone-dock-apps">
-                {PHONE_APPS.map((item) => (
-                  <button
-                    key={item.code}
-                    type="button"
-                    className={`zevo-dock-btn ${previewApp === item.face ? "is-active" : ""}`}
-                    onClick={() => onPreviewApp(item.face)}
-                  >
-                    <span className="zevo-dock-num">{item.code}</span>
-                    <span className="zevo-dock-lbl">{phone.appLabels?.[item.face] || item.shortLabel}</span>
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  className={`zevo-dock-btn ${isEnquiry ? "is-active" : ""}`}
-                  onClick={() => onPreviewApp(ENQUIRY_PREVIEW)}
-                >
-                  <span className="zevo-dock-num">07</span>
-                  <span className="zevo-dock-lbl">ENQUIRE</span>
-                </button>
-              </div>
-            </div>
+            <PhoneDock
+              active={previewApp}
+              labels={phone.appLabels}
+              onApp={onPreviewApp}
+              onEnquiry={() => onPreviewApp(ENQUIRY_INDEX)}
+            />
           )}
         </div>
       </div>
@@ -132,7 +119,7 @@ export default function PhoneStudioPanel({ phone: rawPhone, faces, onChange, onF
 
   const setAppLabel = (i, value) => {
     const next = Array.from({ length: 6 }, (_, k) => phone.appLabels?.[k] || "");
-    next[i] = value.toUpperCase().slice(0, 10);
+    next[i] = value.slice(0, 10);
     onChange({ appLabels: next.some(Boolean) ? next : [] });
   };
 
@@ -191,7 +178,7 @@ export default function PhoneStudioPanel({ phone: rawPhone, faces, onChange, onF
             checked={phone.contactDock}
             onChange={(v) => onChange({ contactDock: v })}
             label="The phone holds the enquiry form on computers"
-            hint="The phone takes the form's place, holds still and sends real enquiries (they arrive in Enquiries). Phones and tablets always get the page form. Off: the page form shows and the phone rests below it."
+            hint="The phone takes the form's place, holds still and sends real enquiries (they arrive in Enquiries). Phones and tablets always get the page form. Off: the page form shows and the phone steps aside."
           />
         </div>
 
@@ -200,7 +187,7 @@ export default function PhoneStudioPanel({ phone: rawPhone, faces, onChange, onF
           <Toggle
             checked={phone.showSwitcher}
             onChange={(v) => onChange({ showSwitcher: v })}
-            label="Show the 01–07 app switcher under the phone"
+            label="Show the app icons under the phone"
           />
           <div className="adm-field">
             <span className="adm-label">First-visit message in the Dynamic Island</span>
@@ -219,10 +206,10 @@ export default function PhoneStudioPanel({ phone: rawPhone, faces, onChange, onF
               <input
                 className="adm-input"
                 style={{ width: 110 }}
-                placeholder={app.shortLabel}
+                placeholder={app.name}
                 value={phone.appLabels?.[i] || ""}
                 maxLength={10}
-                title="Name in the app switcher"
+                title="Name shown over the app's icon"
                 onFocus={() => setPreviewApp(i)}
                 onChange={(e) => setAppLabel(i, e.target.value)}
               />
@@ -232,7 +219,7 @@ export default function PhoneStudioPanel({ phone: rawPhone, faces, onChange, onF
                 value={faceList[i]?.readoutLabel || ""}
                 placeholder={app.sectorLabel}
                 maxLength={40}
-                title="Shown on the page as LIVE SCREEN"
+                title="Name of this app in Analytics"
                 onFocus={() => setPreviewApp(i)}
                 onChange={(e) => setReadout(i, e.target.value)}
               />

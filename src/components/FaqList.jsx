@@ -6,7 +6,7 @@ export default function FaqList({ items = [], idPrefix = "faq", defaultOpenIndex
   const [open, setOpen] = useState(defaultOpenIndex);
 
   return (
-    <div className="faq-list interactive-zone">
+    <div className="faq-list panel interactive-zone">
       {items.map((item, i) => {
         const isOpen = open === i;
         return (
@@ -18,20 +18,13 @@ export default function FaqList({ items = [], idPrefix = "faq", defaultOpenIndex
                 id={`${idPrefix}-q-${i}`}
                 aria-expanded={isOpen}
                 aria-controls={`${idPrefix}-a-${i}`}
-                data-cursor={isOpen ? "CLOSE" : "OPEN"}
                 onClick={() => setOpen(isOpen ? -1 : i)}
               >
-                <span className="faq-index">{String(i + 1).padStart(2, "0")}</span>
                 <span className="faq-text">{item.q}</span>
                 <span className="faq-toggle" aria-hidden="true" />
               </button>
             </h3>
-            <div
-              className="faq-answer"
-              id={`${idPrefix}-a-${i}`}
-              role="region"
-              aria-labelledby={`${idPrefix}-q-${i}`}
-            >
+            <div className="faq-answer" id={`${idPrefix}-a-${i}`} role="region" aria-labelledby={`${idPrefix}-q-${i}`}>
               <div>
                 <p>{item.a}</p>
               </div>

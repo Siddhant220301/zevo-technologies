@@ -5,7 +5,11 @@
 const LEGACY_COPY = new Map([
   [
     "Hover or tap a service to turn the die to its face. The arrow opens the full page, with examples of our work.",
+    "Open a service to see what it includes, with examples of our work.",
+  ],
+  [
     "Hover or tap a service to switch the live app screen. The arrow opens the full page, with examples of our work.",
+    "Open a service to see what it includes, with examples of our work.",
   ],
   [
     "We design and build fast business websites, from a hospital's site in English and Hindi to interactive 3D showcases like the die on our home page.",

@@ -7,9 +7,9 @@ import { Check, ClipboardList, CloudOff, CloudUpload, Home, MapPin, Navigation, 
 // Check-ins save on the phone and sync when the visitor taps the sync pill.
 // Store names are sample data.
 const STOPS = [
-  { id: "shree", name: "Shree Traders", meta: "9:40 AM · order ₹18,400", x: 20, y: 72 },
-  { id: "gupta", name: "Gupta Kirana Store", meta: "1.2 km · 4 min", x: 50, y: 36 },
-  { id: "metro", name: "Metro Pharma", meta: "3.8 km · 11 min", x: 82, y: 60 },
+  { id: "shree", name: "Shree Traders", meta: "9:40 AM, order ₹18,400", x: 20, y: 72 },
+  { id: "gupta", name: "Gupta Kirana Store", meta: "1.2 km, 4 min away", x: 50, y: 36 },
+  { id: "metro", name: "Metro Pharma", meta: "3.8 km, 11 min away", x: 82, y: 60 },
 ];
 
 export default function MobilePwaApp({ onNotify }) {
@@ -25,7 +25,7 @@ export default function MobilePwaApp({ onNotify }) {
     if (!next) return;
     setDone((d) => [...d, next.id]);
     setPending((p) => p + 1);
-    onNotify?.(`Checked in · ${next.name} · saved offline`);
+    onNotify?.("Checked in, saved offline");
   };
 
   const sync = () => {
@@ -40,11 +40,11 @@ export default function MobilePwaApp({ onNotify }) {
   };
 
   return (
-    <div className="pa-app">
+    <div className="pa-app" data-accent="violet">
       <div className="pa-toprow">
         <button type="button" className={`pa-pill ${pending ? "is-orange" : "is-green"} pa-sync`} onClick={sync}>
           {pending ? <CloudOff size={10} /> : <CloudUpload size={10} />}
-          {pending ? `Offline · ${pending} to sync` : "All synced"}
+          {pending ? `Offline, ${pending} to sync` : "All synced"}
         </button>
         <span className="pa-avatar" aria-hidden="true">
           VS
@@ -52,7 +52,7 @@ export default function MobilePwaApp({ onNotify }) {
       </div>
       <div className="pa-title">
         {"Today’s visits"}
-        <span className="pa-sub">3 stops · 6.4 km · works without signal</span>
+        <span className="pa-sub">3 stops, 6.4 km. Works without signal.</span>
       </div>
 
       <div className="pa-body">
@@ -76,7 +76,7 @@ export default function MobilePwaApp({ onNotify }) {
             <polyline
               points={route}
               fill="none"
-              stroke="#1e3aff"
+              stroke="var(--pa-accent)"
               strokeWidth="1.6"
               strokeDasharray="3 2.4"
               strokeLinecap="round"
@@ -107,7 +107,7 @@ export default function MobilePwaApp({ onNotify }) {
                 </span>
                 <div className="pa-row-main">
                   <span className="pa-row-title">{s.name}</span>
-                  <span className="pa-row-meta">{isDone && s.id !== "shree" ? "Checked in · GPS verified" : s.meta}</span>
+                  <span className="pa-row-meta">{isDone && s.id !== "shree" ? "Checked in, place confirmed" : s.meta}</span>
                 </div>
                 <span className={`pa-pill ${isDone ? "is-green" : isNext ? "is-blue" : "is-grey"}`}>
                   {isDone ? "Done" : isNext ? "Next" : "Later"}

@@ -5,9 +5,10 @@ import ZevoLogoReveal from "@/components/ZevoLogoReveal";
 import SocialLinks from "@/components/SocialLinks";
 import { setMotionMode, useMotionChoice } from "@/lib/motion";
 import { DEFAULT_SITE_SETTINGS } from "@/lib/cms/defaults";
+import { tidyLabel } from "@/lib/labels";
 
 export default function Footer({ siteSettings = DEFAULT_SITE_SETTINGS }) {
-  const [timeStr, setTimeStr] = useState("00:00:00");
+  const [timeStr, setTimeStr] = useState("");
   const motion = useMotionChoice();
 
   const footerCfg = {
@@ -22,15 +23,17 @@ export default function Footer({ siteSettings = DEFAULT_SITE_SETTINGS }) {
   useEffect(() => {
     const updateClock = () => {
       const now = new Date();
-      const str = now.toLocaleTimeString("en-IN", {
+      const str = now.toLocaleTimeString("en-GB", {
         timeZone: "Asia/Kolkata",
-        hour12: false,
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
       });
       setTimeStr(str);
     };
 
     updateClock();
-    const interval = setInterval(updateClock, 1000);
+    const interval = setInterval(updateClock, 10000);
     return () => clearInterval(interval);
   }, []);
 
@@ -55,7 +58,7 @@ export default function Footer({ siteSettings = DEFAULT_SITE_SETTINGS }) {
           <div className="footer-columns">
             {columns.map((col) => (
               <div key={col.title} className="footer-col">
-                <strong>{col.title}</strong>
+                <strong>{tidyLabel(col.title)}</strong>
                 <ul>
                   {(col.links || []).map((link) => (
                     <li key={`${col.title}-${link.href}`}>
@@ -70,9 +73,9 @@ export default function Footer({ siteSettings = DEFAULT_SITE_SETTINGS }) {
 
         <div className="footer-meta">
           <SocialLinks siteSettings={siteSettings} />
-          <div>{footerCfg.copyrightText}</div>
+          <div>{tidyLabel(footerCfg.copyrightText)}</div>
           <div id="utcClock">
-            {footerCfg.clockPrefix || "STUDIO TIME //"} {timeStr} {footerCfg.clockSuffix || "IST · BENGALURU & MUMBAI"}
+            {timeStr && `${tidyLabel(footerCfg.clockPrefix || "Studio time")} ${timeStr} ${tidyLabel(footerCfg.clockSuffix || "IST")}`}
           </div>
           {footerCfg.showMotionToggle !== false && motion && (
             <button
@@ -82,7 +85,7 @@ export default function Footer({ siteSettings = DEFAULT_SITE_SETTINGS }) {
               title={motion === "full" ? "Switch to lighter motion" : "Switch to full motion"}
               onClick={() => setMotionMode(motion === "full" ? "calm" : "full")}
             >
-              {motion === "full" ? "MOTION: FULL" : "MOTION: LITE"}
+              {motion === "full" ? "Motion: full" : "Motion: light"}
             </button>
           )}
         </div>

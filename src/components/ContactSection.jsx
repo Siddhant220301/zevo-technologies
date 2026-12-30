@@ -4,9 +4,11 @@ import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from
 import { submitEnquiry } from "@/app/actions/enquiry";
 import { SocialGlyph } from "@/components/SocialLinks";
 import { useDieStage } from "@/components/cms/DieStageContext";
+import { joinTitle } from "@/components/SectionHeader";
 import { DEFAULT_SITE_SETTINGS } from "@/lib/cms/defaults";
 import { sectionLayoutProps } from "@/lib/cms/sectionLayout";
 import { getClientJourney } from "@/lib/cms/visitorJourney";
+import { tidyLabel } from "@/lib/labels";
 import {
   LIMITS,
   checkEnquiry,
@@ -17,6 +19,9 @@ import {
 } from "@/lib/enquiry";
 
 const EMPTY = { name: "", contact: "", brief: "" };
+
+// Field names without the star; optional ones say so themselves
+const fieldName = (label) => tidyLabel(label).replace(/\s*\*$/, "");
 
 const subscribeToNothing = () => () => { };
 const readNeed = () => new URLSearchParams(window.location.search).get("need");
@@ -253,8 +258,8 @@ export default function ContactSection({
   const sent = notice !== null && notice.kind === "ok";
   let buttonLabel = formText.submitLabel;
   if (!canSendFromSite) buttonLabel = quickChat ? formText.whatsappSubmitLabel : formText.emailSubmitLabel;
-  else if (pending) buttonLabel = "SENDING...";
-  else if (sent) buttonLabel = "✔ ENQUIRY SENT";
+  else if (pending) buttonLabel = "Sending…";
+  else if (sent) buttonLabel = "Enquiry sent";
 
   const { attrs } = sectionLayoutProps(sectionKey, layoutOptions, "left");
 
@@ -264,26 +269,25 @@ export default function ContactSection({
       {...attrs}
     >
       <div className="contact-info-col">
-        {content.tag && <span className="section-tag">{content.tag}</span>}
+        {content.tag && <p className="section-tag">{tidyLabel(content.tag)}</p>}
         <h2 className="section-title">
-          {content.titleLead || "Let's talk about your"}{" "}
-          {content.titleAccent && <em>{content.titleAccent}</em>}
-          {content.titleTail || "."}
+          {joinTitle(content.titleLead || "Let's talk about your", content.titleAccent, content.titleTail || ".")}
         </h2>
         {content.subtext && <p className="section-subtext">{content.subtext}</p>}
-        <div className="contact-meta">
+        <dl className="contact-meta">
           <div>
-            <strong>{content.locationsHeading || "STUDIO LOCATIONS:"}</strong>
+            <dt>{tidyLabel(content.emailLabel || "Direct email")}</dt>
+            <dd>
+              <a href={`mailto:${siteEmail}`}>{siteEmail}</a>
+            </dd>
           </div>
-          {locations.map((loc, idx) => (
-            <div key={`${loc.city}-${idx}`} className="muted">
-              {`• ${loc.city.toUpperCase()} // ${loc.region}`}
-            </div>
-          ))}
-          <div className="contact-email-row">
-            {content.emailLabel || "DIRECT EMAIL:"} <a href={`mailto:${siteEmail}`}>{siteEmail}</a>
+          <div>
+            <dt>{tidyLabel(content.locationsHeading || "Studio locations")}</dt>
+            {locations.map((loc, idx) => (
+              <dd key={`${loc.city}-${idx}`}>{[loc.city, loc.region].filter(Boolean).join(", ")}</dd>
+            ))}
           </div>
-        </div>
+        </dl>
 
         {quickChat && (
           <div className="cms-wa-capture-wrap">
@@ -292,14 +296,12 @@ export default function ContactSection({
               target="_blank"
               rel="noopener noreferrer"
               className="whatsapp-quick-btn"
-              data-cursor="WHATSAPP"
               onClick={handleQuickWhatsApp}
             >
               <span className="whatsapp-quick-label">
                 <SocialGlyph name="whatsapp" />
-                {content.whatsappBtnLabel || "QUICK CHAT ON WHATSAPP"}
+                {tidyLabel(content.whatsappBtnLabel || "Quick chat on WhatsApp")}
               </span>
-              <span aria-hidden="true">→</span>
             </a>
 
             {waPromptOpen && (
@@ -324,7 +326,7 @@ export default function ContactSection({
                 {waErr && <span className="form-field-error">{waErr}</span>}
                 <div className="cms-wa-preactions">
                   <button type="submit" className="btn-action-primary" disabled={pending}>
-                    <span>{pending ? "SAVING..." : "SAVE & OPEN WHATSAPP →"}</span>
+                    {pending ? "Saving…" : "Save and open WhatsApp"}
                   </button>
                   <a
                     href={quickChat}
@@ -342,10 +344,10 @@ export default function ContactSection({
         )}
       </div>
 
-      <div className="contact-form-col interactive-zone tilt-card">
+      <div className="contact-form-col panel interactive-zone">
         <form id="zevoIntakeForm" onSubmit={handleSubmit} noValidate>
           <fieldset className="service-field">
-            <legend>{formText.servicesLegend}</legend>
+            <legend>{fieldName(formText.servicesLegend)}</legend>
             <div className="service-chips">
               {chipServices.map((service) => {
                 const on = services.includes(service.id);
@@ -353,7 +355,6 @@ export default function ContactSection({
                   <label
                     key={service.id}
                     className={`service-chip ${on ? "is-on" : ""}`}
-                    data-cursor="SELECT"
                   >
                     <input
                       type="checkbox"
@@ -370,7 +371,7 @@ export default function ContactSection({
           </fieldset>
 
           <div className="form-group">
-            <label htmlFor="fName">{formText.nameLabel}</label>
+            <label htmlFor="fName">{fieldName(formText.nameLabel)}</label>
             <input
               ref={nameRef}
               type="text"
@@ -394,7 +395,7 @@ export default function ContactSection({
           </div>
 
           <div className="form-group">
-            <label htmlFor="fEmail">{formText.contactLabel}</label>
+            <label htmlFor="fEmail">{fieldName(formText.contactLabel)}</label>
             <input
               ref={contactRef}
               type="text"
@@ -420,7 +421,7 @@ export default function ContactSection({
           </div>
 
           <div className="form-group">
-            <label htmlFor="fScope">{formText.briefLabel}</label>
+            <label htmlFor="fScope">{fieldName(formText.briefLabel)}</label>
             <textarea
               id="fScope"
               name="brief"
@@ -448,16 +449,10 @@ export default function ContactSection({
 
           <button
             type="submit"
-            className={`btn-action-primary${sent ? " is-success" : ""}`}
-            style={{
-              width: "100%",
-              justifyContent: "space-between",
-            }}
-            data-cursor="TRANSMIT"
+            className={`btn-action-primary btn-wide${sent ? " is-success" : ""}`}
             disabled={pending}
           >
-            <span id="submitBtnText">{buttonLabel}</span>
-            <span>↗</span>
+            <span id="submitBtnText">{tidyLabel(buttonLabel)}</span>
           </button>
 
           <div aria-live="polite">
@@ -477,14 +472,13 @@ export default function ContactSection({
                   >
                     <span className="whatsapp-quick-label">
                       <SocialGlyph name="whatsapp" />
-                      SEND ON WHATSAPP
+                      Send on WhatsApp
                     </span>
-                    <span aria-hidden="true">→</span>
                   </a>
                 )}
                 {notice.links.email && (
                   <a href={notice.links.email} className="btn-action-secondary">
-                    <span>SEND BY EMAIL</span>
+                    Send by email
                   </a>
                 )}
               </div>

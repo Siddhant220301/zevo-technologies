@@ -61,7 +61,6 @@ export default function SocialLinks({ className = "", siteSettings = DEFAULT_SIT
                 rel="noopener noreferrer me"
                 aria-label={`${brandName} on ${icon.label}`}
                 title={icon.label}
-                data-cursor={icon.label.toUpperCase()}
               >
                 {glyph}
               </a>

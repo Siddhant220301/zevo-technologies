@@ -1,7 +1,13 @@
+import { Fragment } from "react";
 import Image from "next/image";
+import { ChevronRight } from "lucide-react";
 import WorkCard from "@/components/WorkCard";
 import RailDots from "@/components/RailDots";
+import SectionHeader, { joinTitle } from "@/components/SectionHeader";
+import StepList from "@/components/StepList";
+import AppIcon from "@/components/phone/AppIcon";
 import { sectionLayoutProps } from "@/lib/cms/sectionLayout";
+import { tidyLabel } from "@/lib/labels";
 
 function sideAttributes(sectionKey, layoutOptions = {}, defaultSide = "left") {
   const { attrs, headerClass } = sectionLayoutProps(sectionKey, layoutOptions, defaultSide);
@@ -14,6 +20,41 @@ function sideAttributes(sectionKey, layoutOptions = {}, defaultSide = "left") {
 function sectionTagProps(attrs) {
   const { headerClass: _unused, ...domAttrs } = attrs;
   return domAttrs;
+}
+
+// Where this page sits: Home, Services, this page
+function Crumbs({ items = [] }) {
+  if (items.length === 0) return null;
+  return (
+    <nav className="svc-crumbs interactive-zone" aria-label="Breadcrumb">
+      {items.map((crumb, i) => (
+        <Fragment key={`${crumb.label}-${i}`}>
+          {i > 0 && <ChevronRight size={14} aria-hidden="true" />}
+          {crumb.href ? (
+            <a href={crumb.href}>{tidyLabel(crumb.label)}</a>
+          ) : (
+            <span aria-current="page">{tidyLabel(crumb.label)}</span>
+          )}
+        </Fragment>
+      ))}
+    </nav>
+  );
+}
+
+// A row that opens another page. Services carry the icon of their app on the
+// phone; projects carry their field.
+function LinkRow({ row }) {
+  return (
+    <a href={row.href} className="svc-other-row">
+      {typeof row.face === "number" && <AppIcon index={row.face} size={20} className="cap-icon" />}
+      <span className="svc-other-name">
+        {row.label}
+        {row.sublabel && <small>{row.sublabel}</small>}
+      </span>
+      {row.code && <span className="svc-other-kind">{tidyLabel(row.code)}</span>}
+      <ChevronRight className="cap-chevron" size={20} strokeWidth={2.2} aria-hidden="true" />
+    </a>
+  );
 }
 
 export function ServiceHeroSection({ sectionKey, content = {}, layoutOptions = {} }) {
@@ -30,39 +71,22 @@ export function ServiceHeroSection({ sectionKey, content = {}, layoutOptions = {
       data-die-rail={attrs["data-die-rail"]}
       data-content-side={attrs["data-content-side"]}
     >
-      {breadcrumbs.length > 0 && (
-        <nav className="svc-crumbs interactive-zone" aria-label="Breadcrumb">
-          {breadcrumbs.map((crumb, idx) => (
-            <span key={`${crumb.label}-${idx}`} style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-              {idx > 0 && <span aria-hidden="true">/</span>}
-              {crumb.href ? (
-                <a href={crumb.href}>{crumb.label}</a>
-              ) : (
-                <span aria-current="page">{crumb.label}</span>
-              )}
-            </span>
-          ))}
-        </nav>
-      )}
+      <Crumbs items={breadcrumbs} />
 
-      {content.tag && <span className="section-tag">{content.tag}</span>}
-      <h1 className="section-title svc-title">
-        {content.titleLead} {content.titleAccent && <em>{content.titleAccent}</em>}
-        {content.titleTail ? ` ${content.titleTail}` : "."}
-      </h1>
+      {content.tag && <p className="section-tag">{tidyLabel(content.tag)}</p>}
+      <h1 className="section-title svc-title">{joinTitle(content.titleLead, content.titleAccent, content.titleTail || ".")}</h1>
       {content.lead && <p className="svc-lead">{content.lead}</p>}
 
       {(content.primaryCta || content.secondaryCta) && (
         <div className="hero-cta-cluster interactive-zone">
           {content.primaryCta && (
-            <a href={content.primaryCta.href} className="btn-action-primary" data-cursor={content.primaryCta.cursor || "START"}>
-              <span>{content.primaryCta.label}</span>
-              <span>→</span>
+            <a href={content.primaryCta.href} className="btn-action-primary">
+              {tidyLabel(content.primaryCta.label)}
             </a>
           )}
           {content.secondaryCta && (
-            <a href={content.secondaryCta.href} className="btn-action-secondary" data-cursor={content.secondaryCta.cursor || "ALL"}>
-              <span>{content.secondaryCta.label}</span>
+            <a href={content.secondaryCta.href} className="btn-action-secondary">
+              {tidyLabel(content.secondaryCta.label)}
             </a>
           )}
         </div>
@@ -95,35 +119,18 @@ export function WorkHeroSection({ sectionKey, content = {}, layoutOptions = {} }
       data-die-rail={attrs["data-die-rail"]}
       data-content-side={attrs["data-content-side"]}
     >
-      {breadcrumbs.length > 0 && (
-        <nav className="svc-crumbs interactive-zone" aria-label="Breadcrumb">
-          {breadcrumbs.map((crumb, idx) => (
-            <span key={`${crumb.label}-${idx}`} style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-              {idx > 0 && <span aria-hidden="true">/</span>}
-              {crumb.href ? (
-                <a href={crumb.href}>{crumb.label}</a>
-              ) : (
-                <span aria-current="page">{crumb.label}</span>
-              )}
-            </span>
-          ))}
-        </nav>
-      )}
+      <Crumbs items={breadcrumbs} />
 
-      {content.tag && <span className="section-tag">{content.tag}</span>}
-      <h1 className="section-title svc-title">
-        {content.titleLead} {content.titleAccent && <em>{content.titleAccent}</em>}
-        {content.titleTail || "."}
-      </h1>
-      {content.statusBadge && <span className="case-num work-status">{content.statusBadge}</span>}
+      {content.tag && <p className="section-tag">{tidyLabel(content.tag)}</p>}
+      <h1 className="section-title svc-title">{joinTitle(content.titleLead, content.titleAccent, content.titleTail || ".")}</h1>
+      {content.statusBadge && <p className="work-status">{tidyLabel(content.statusBadge)}</p>}
       {content.lead && <p className="svc-lead">{content.lead}</p>}
 
       {(content.primaryCta || content.secondaryCta) && (
         <div className="hero-cta-cluster interactive-zone">
           {content.primaryCta && (
-            <a href={content.primaryCta.href} className="btn-action-primary" data-cursor={content.primaryCta.cursor || "START"}>
-              <span>{content.primaryCta.label}</span>
-              <span>→</span>
+            <a href={content.primaryCta.href} className="btn-action-primary">
+              {tidyLabel(content.primaryCta.label)}
             </a>
           )}
           {content.secondaryCta && (
@@ -132,9 +139,8 @@ export function WorkHeroSection({ sectionKey, content = {}, layoutOptions = {} }
               target={isExternalSecondary ? "_blank" : undefined}
               rel={isExternalSecondary ? "noopener" : undefined}
               className="btn-action-secondary"
-              data-cursor={content.secondaryCta.cursor || "ALL"}
             >
-              <span>{content.secondaryCta.label}</span>
+              {tidyLabel(content.secondaryCta.label)}
             </a>
           )}
         </div>
@@ -167,19 +173,12 @@ export function CardsGridSection({ sectionKey, content = {}, layoutOptions = {} 
       data-die-rail={attrs["data-die-rail"]}
       data-content-side={attrs["data-content-side"]}
     >
-      <div className={attrs.headerClass}>
-        {content.tag && <span className="section-tag">{content.tag}</span>}
-        <h2 className="section-title">
-          {content.titleLead} {content.titleAccent && <em>{content.titleAccent}</em>}
-          {content.titleTail ? ` ${content.titleTail.trim()}` : ""}
-        </h2>
-        {content.subtext && <p className="section-subtext">{content.subtext}</p>}
-      </div>
+      <SectionHeader content={content} className={attrs.headerClass} />
 
-      <div className="svc-grid interactive-zone">
+      <div className="svc-grid panel interactive-zone">
         {cards.map((item, i) => (
-          <div key={`${item.title}-${i}`} className="svc-card tilt-card">
-            {item.code && <span className="mission-num">{item.code}</span>}
+          <div key={`${item.title}-${i}`} className="svc-card">
+            {/[a-z]/i.test(item.code || "") && <span className="about-badge">{tidyLabel(item.code)}</span>}
             <h3>{item.title}</h3>
             <p>{item.text}</p>
           </div>
@@ -188,7 +187,7 @@ export function CardsGridSection({ sectionKey, content = {}, layoutOptions = {} 
 
       {fitPoints.length > 0 && (
         <div className="svc-fit-list interactive-zone">
-          <h3>{content.fitHeading || "A GOOD FIT WHEN"}</h3>
+          <h3>{tidyLabel(content.fitHeading || "A good fit when")}</h3>
           <ul>
             {fitPoints.map((line, i) => (
               <li key={`${i}-${line.slice(0, 16)}`}>{line}</li>
@@ -217,20 +216,13 @@ export function ProofWorkSection({ sectionKey, content = {}, layoutOptions = {},
       data-die-rail={attrs["data-die-rail"]}
       data-content-side={attrs["data-content-side"]}
     >
-      <div className={attrs.headerClass}>
-        {content.tag && <span className="section-tag">{content.tag}</span>}
-        <h2 className="section-title">
-          {content.titleLead} {content.titleAccent && <em>{content.titleAccent}</em>}
-          {content.titleTail || "."}
-        </h2>
-      </div>
+      <SectionHeader content={content} className={attrs.headerClass} fallbackTail="." />
       {proof.length > 0 && (
         <div className="cases-row-deck svc-work-deck interactive-zone" id="proof-rail">
-          {proof.map((project, i) => (
+          {proof.map((project) => (
             <WorkCard
               key={project.slug}
               project={project}
-              index={i}
               sizes="(max-width: 768px) 86vw, (max-width: 1024px) 50vw, 420px"
             />
           ))}
@@ -241,10 +233,9 @@ export function ProofWorkSection({ sectionKey, content = {}, layoutOptions = {},
         <a
           href={content.proofLink.href}
           className="btn-action-primary svc-proof-link interactive-zone"
-          data-cursor={content.proofLink.cursor || "WATCH"}
+         
         >
-          <span>{content.proofLink.label}</span>
-          <span>→</span>
+          {tidyLabel(content.proofLink.label)}
         </a>
       )}
     </section>
@@ -265,13 +256,7 @@ export function WorkStatsSection({ sectionKey, content = {}, layoutOptions = {} 
       data-die-rail={attrs["data-die-rail"]}
       data-content-side={attrs["data-content-side"]}
     >
-      <div className={attrs.headerClass}>
-        {content.tag && <span className="section-tag">{content.tag}</span>}
-        <h2 className="section-title">
-          {content.titleLead} {content.titleAccent && <em>{content.titleAccent}</em>}
-          {content.titleTail ? ` ${content.titleTail.trim()}` : ""}
-        </h2>
-      </div>
+      <SectionHeader content={content} className={attrs.headerClass} />
       <div className="case-stat-grid work-facts interactive-zone">
         {facts.map((fact, i) => (
           <div key={`${fact.label}-${i}`}>
@@ -282,7 +267,7 @@ export function WorkStatsSection({ sectionKey, content = {}, layoutOptions = {} 
       </div>
       {builtPoints.length > 0 && (
         <div className="svc-fit-list interactive-zone">
-          <h3>{content.builtHeading || "HOW IT IS BUILT"}</h3>
+          <h3>{tidyLabel(content.builtHeading || "How it is built")}</h3>
           <ul>
             {builtPoints.map((line, i) => (
               <li key={`${i}-${line.slice(0, 16)}`}>{line}</li>
@@ -307,17 +292,17 @@ export function LinkedListSection({
   if (content.source === "other_services") {
     rows = servicesCatalog
       .filter((s) => s.slug !== content.excludeSlug)
-      .map((s) => ({ code: `[${s.code}]`, label: s.name, href: `/services/${s.slug}` }));
+      .map((s) => ({ face: s.face, label: s.name, href: `/services/${s.slug}` }));
   } else if (content.source === "project_services") {
     const allowed = Array.isArray(content.serviceSlugs) ? content.serviceSlugs : [];
     rows = servicesCatalog
       .filter((s) => allowed.includes(s.slug))
-      .map((s) => ({ code: `[${s.code}]`, label: s.name, href: `/services/${s.slug}` }));
+      .map((s) => ({ face: s.face, label: s.name, href: `/services/${s.slug}` }));
   } else if (content.source === "other_work") {
     rows = workProjects
       .filter((w) => w.slug !== content.excludeSlug)
       .map((w) => ({
-        code: `[${(w.industry || "WORK").toUpperCase()}]`,
+        code: w.industry || "",
         label: w.cardTitle,
         href: `/work/${w.slug}`,
       }));
@@ -332,25 +317,10 @@ export function LinkedListSection({
       data-die-rail={attrs["data-die-rail"]}
       data-content-side={attrs["data-content-side"]}
     >
-      <div className={attrs.headerClass}>
-        {content.tag && <span className="section-tag">{content.tag}</span>}
-        <h2 className="section-title">
-          {content.titleLead} {content.titleAccent && <em>{content.titleAccent}</em>}
-          {content.titleTail || "."}
-        </h2>
-      </div>
-      <div className="svc-other-list interactive-zone">
+      <SectionHeader content={content} className={attrs.headerClass} fallbackTail="." />
+      <div className="svc-other-list panel interactive-zone">
         {rows.map((row, i) => (
-          <a key={`${row.href}-${i}`} href={row.href} className="svc-other-row" data-cursor="OPEN">
-            {row.code && <span className="cap-face-code">{row.code}</span>}
-            <span className="svc-other-name">
-              {row.label}
-              {row.sublabel && <small>{row.sublabel}</small>}
-            </span>
-            <span className="cap-arrow-icon" aria-hidden="true">
-              ↗
-            </span>
-          </a>
+          <LinkRow key={`${row.href}-${i}`} row={row} />
         ))}
       </div>
     </section>
@@ -370,43 +340,29 @@ export function ServicesIndexListSection({ sectionKey, content = {}, layoutOptio
       data-die-rail={attrs["data-die-rail"]}
       data-content-side={attrs["data-content-side"]}
     >
-      {breadcrumbs.length > 0 && (
-        <nav className="svc-crumbs interactive-zone" aria-label="Breadcrumb">
-          {breadcrumbs.map((crumb, idx) => (
-            <span key={`${crumb.label}-${idx}`} style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-              {idx > 0 && <span aria-hidden="true">/</span>}
-              {crumb.href ? <a href={crumb.href}>{crumb.label}</a> : <span aria-current="page">{crumb.label}</span>}
-            </span>
-          ))}
-        </nav>
-      )}
-      <div className="stage-slot stage-slot--hero" />
-      {content.tag && <span className="section-tag">{content.tag}</span>}
-      <h1 className="section-title svc-title">
-        {content.titleLead} {content.titleAccent && <em>{content.titleAccent}</em>}
-        {content.titleTail || "."}
-      </h1>
+      <Crumbs items={breadcrumbs} />
+      {content.tag && <p className="section-tag">{tidyLabel(content.tag)}</p>}
+      <h1 className="section-title svc-title">{joinTitle(content.titleLead, content.titleAccent, content.titleTail || ".")}</h1>
       {content.lead && <p className="svc-lead">{content.lead}</p>}
       {content.primaryCta && (
         <div className="hero-cta-cluster interactive-zone">
-          <a href={content.primaryCta.href} className="btn-action-primary" data-cursor={content.primaryCta.cursor || "START"}>
-            <span>{content.primaryCta.label}</span>
-            <span>→</span>
+          <a href={content.primaryCta.href} className="btn-action-primary">
+            {tidyLabel(content.primaryCta.label)}
           </a>
         </div>
       )}
-      <div className="svc-other-list svc-index-list interactive-zone">
+      <div className="stage-slot stage-slot--hero" />
+      <div className="svc-other-list svc-index-list panel interactive-zone">
         {servicesCatalog.map((service) => (
-          <a key={service.slug} href={`/services/${service.slug}`} className="svc-other-row svc-index-row" data-cursor="OPEN">
-            <span className="cap-face-code">{`[${service.code}]`}</span>
-            <span className="svc-other-name">
-              {service.name}
-              <small>{service.lead}</small>
-            </span>
-            <span className="cap-arrow-icon" aria-hidden="true">
-              ↗
-            </span>
-          </a>
+          <LinkRow
+            key={service.slug}
+            row={{
+              face: service.face,
+              label: service.name,
+              sublabel: service.lead,
+              href: `/services/${service.slug}`,
+            }}
+          />
         ))}
       </div>
     </section>
@@ -426,29 +382,16 @@ export function WorkIndexDeckSection({ sectionKey, content = {}, layoutOptions =
       data-die-rail={attrs["data-die-rail"]}
       data-content-side={attrs["data-content-side"]}
     >
-      {breadcrumbs.length > 0 && (
-        <nav className="svc-crumbs interactive-zone" aria-label="Breadcrumb">
-          {breadcrumbs.map((crumb, idx) => (
-            <span key={`${crumb.label}-${idx}`} style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-              {idx > 0 && <span aria-hidden="true">/</span>}
-              {crumb.href ? <a href={crumb.href}>{crumb.label}</a> : <span aria-current="page">{crumb.label}</span>}
-            </span>
-          ))}
-        </nav>
-      )}
-      <div className="stage-slot stage-slot--hero" />
-      {content.tag && <span className="section-tag">{content.tag}</span>}
-      <h1 className="section-title svc-title">
-        {content.titleLead} {content.titleAccent && <em>{content.titleAccent}</em>}
-        {content.titleTail || "."}
-      </h1>
+      <Crumbs items={breadcrumbs} />
+      {content.tag && <p className="section-tag">{tidyLabel(content.tag)}</p>}
+      <h1 className="section-title svc-title">{joinTitle(content.titleLead, content.titleAccent, content.titleTail || ".")}</h1>
       {content.lead && <p className="svc-lead">{content.lead}</p>}
+      <div className="stage-slot stage-slot--hero" />
       <div className="cases-row-deck cases-row-deck--list svc-work-deck interactive-zone">
-        {workProjects.map((project, i) => (
+        {workProjects.map((project) => (
           <WorkCard
             key={project.slug}
             project={project}
-            index={i}
             headingLevel="h2"
             sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 420px"
           />
@@ -477,9 +420,8 @@ export function CtaBandSection({ sectionKey, content = {}, layoutOptions = {} })
         <h2>{content.heading}</h2>
         {content.text && <p>{content.text}</p>}
         {content.cta && (
-          <a href={content.cta.href} className="btn-action-primary" data-cursor={content.cta.cursor || "START"}>
-            <span>{content.cta.label}</span>
-            <span>→</span>
+          <a href={content.cta.href} className="btn-action-primary">
+            {tidyLabel(content.cta.label)}
           </a>
         )}
       </div>
@@ -494,19 +436,12 @@ export function FeaturesSection({ sectionKey, content = {}, layoutOptions = {} }
 
   return (
     <section className="section-wrap content-grid" {...sectionTagProps(attrs)}>
-      <div className={attrs.headerClass}>
-        {content.tag && <span className="section-tag">{content.tag}</span>}
-        <Heading className="section-title">
-          {content.titleLead} {content.titleAccent && <em>{content.titleAccent}</em>}
-          {content.titleTail || ""}
-        </Heading>
-        {content.subtext && <p className="section-subtext">{content.subtext}</p>}
-      </div>
+      <SectionHeader content={content} className={attrs.headerClass} as={Heading} />
 
       <div className="cms-rail-body cms-cards-grid interactive-zone">
         {items.map((item, i) => (
-          <div key={`${item.title}-${i}`} className="cms-card tilt-card">
-            {item.badge && <span className="mission-num">{item.badge}</span>}
+          <div key={`${item.title}-${i}`} className="cms-card">
+            {item.badge && <span className="about-badge">{tidyLabel(item.badge)}</span>}
             {item.image?.src && (
               <div className="cms-card-img">
                 <Image src={item.image.src} alt={item.image.alt || item.title} fill sizes="(max-width: 768px) 100vw, 420px" />
@@ -527,23 +462,16 @@ export function TestimonialsSection({ sectionKey, content = {}, layoutOptions = 
 
   return (
     <section className="section-wrap content-grid" {...sectionTagProps(attrs)}>
-      <div className={attrs.headerClass}>
-        {content.tag && <span className="section-tag">{content.tag}</span>}
-        <h2 className="section-title">
-          {content.titleLead} {content.titleAccent && <em>{content.titleAccent}</em>}
-          {content.titleTail || ""}
-        </h2>
-        {content.subtext && <p className="section-subtext">{content.subtext}</p>}
-      </div>
+      <SectionHeader content={content} className={attrs.headerClass} />
 
       <div className="cms-rail-body cms-cards-grid interactive-zone">
         {items.map((item, i) => (
-          <blockquote key={`${item.author}-${i}`} className="cms-card tilt-card">
+          <blockquote key={`${item.author}-${i}`} className="cms-card">
             <p className="cms-quote">“{item.quote}”</p>
             <footer className="cms-quote-author" style={{ background: "none", border: 0, padding: "12px 0 0", borderTop: "1px solid var(--ink-border)" }}>
               <strong>{item.author}</strong>
               {(item.role || item.company) && (
-                <span>{[item.role, item.company].filter(Boolean).join(" · ")}</span>
+                <span>{[item.role, item.company].filter(Boolean).join(", ")}</span>
               )}
             </footer>
           </blockquote>
@@ -559,19 +487,12 @@ export function PricingSection({ sectionKey, content = {}, layoutOptions = {} })
 
   return (
     <section className="section-wrap content-grid" {...sectionTagProps(attrs)}>
-      <div className={attrs.headerClass}>
-        {content.tag && <span className="section-tag">{content.tag}</span>}
-        <h2 className="section-title">
-          {content.titleLead} {content.titleAccent && <em>{content.titleAccent}</em>}
-          {content.titleTail || ""}
-        </h2>
-        {content.subtext && <p className="section-subtext">{content.subtext}</p>}
-      </div>
+      <SectionHeader content={content} className={attrs.headerClass} />
 
       <div className="cms-rail-body cms-cards-grid interactive-zone">
         {tiers.map((tier, i) => (
-          <div key={`${tier.name}-${i}`} className={`cms-card tilt-card ${tier.highlighted ? "is-highlighted" : ""}`}>
-            {tier.badge && <span className="mission-num">{tier.badge}</span>}
+          <div key={`${tier.name}-${i}`} className={`cms-card ${tier.highlighted ? "is-highlighted" : ""}`}>
+            {tier.badge && <span className="about-badge">{tidyLabel(tier.badge)}</span>}
             <h3>{tier.name}</h3>
             <div className="cms-price-row">
               <strong className="cms-price-val">{tier.price}</strong>
@@ -587,9 +508,8 @@ export function PricingSection({ sectionKey, content = {}, layoutOptions = {} })
             )}
             {tier.cta && (
               <div style={{ marginTop: "auto", paddingTop: 8 }}>
-                <a href={tier.cta.href} className="btn-action-primary" data-cursor={tier.cta.cursor || "START"}>
-                  <span>{tier.cta.label}</span>
-                  <span>→</span>
+                <a href={tier.cta.href} className="btn-action-primary">
+                  {tidyLabel(tier.cta.label)}
                 </a>
               </div>
             )}
@@ -608,13 +528,7 @@ export function RichTextSection({ sectionKey, content = {}, layoutOptions = {} }
 
   return (
     <section className="section-wrap content-grid" {...sectionTagProps(attrs)}>
-      <div className={attrs.headerClass}>
-        {content.tag && <span className="section-tag">{content.tag}</span>}
-        <Heading className="section-title">
-          {content.titleLead} {content.titleAccent && <em>{content.titleAccent}</em>}
-          {content.titleTail || ""}
-        </Heading>
-      </div>
+      <SectionHeader content={content} className={attrs.headerClass} as={Heading} />
 
       <div className="cms-rail-body cms-rich-card interactive-zone">
         {content.image?.src && (
@@ -634,9 +548,8 @@ export function RichTextSection({ sectionKey, content = {}, layoutOptions = {} }
         )}
         {content.cta && (
           <div style={{ marginTop: 8 }}>
-            <a href={content.cta.href} className="btn-action-primary" data-cursor={content.cta.cursor || "OPEN"}>
-              <span>{content.cta.label}</span>
-              <span>→</span>
+            <a href={content.cta.href} className="btn-action-primary">
+              {tidyLabel(content.cta.label)}
             </a>
           </div>
         )}
@@ -654,17 +567,10 @@ export function SplitMediaSection({ sectionKey, content = {}, layoutOptions = {}
 
   return (
     <section className="section-wrap content-grid" {...sectionTagProps(attrs)}>
-      <div className={attrs.headerClass}>
-        {content.tag && <span className="section-tag">{content.tag}</span>}
-        <Heading className="section-title">
-          {content.titleLead} {content.titleAccent && <em>{content.titleAccent}</em>}
-          {content.titleTail || ""}
-        </Heading>
-        {content.lead && <p className="section-subtext">{content.lead}</p>}
-      </div>
+      <SectionHeader content={{ ...content, subtext: content.lead }} className={attrs.headerClass} as={Heading} />
 
       <div className="cms-rail-body cms-split-layout interactive-zone" data-media-side={content.mediaSide || "right"}>
-        <div className="cms-split-panel tilt-card">
+        <div className="cms-split-panel">
           {paragraphs.map((p, i) => (
             <p key={`${i}-${p.slice(0, 16)}`}>{p}</p>
           ))}
@@ -681,19 +587,18 @@ export function SplitMediaSection({ sectionKey, content = {}, layoutOptions = {}
                 <a
                   href={content.primaryCta.href}
                   className="btn-action-primary"
-                  data-cursor={content.primaryCta.cursor || "START"}
+                 
                 >
-                  <span>{content.primaryCta.label}</span>
-                  <span>→</span>
+                  {tidyLabel(content.primaryCta.label)}
                 </a>
               )}
               {content.secondaryCta && (
                 <a
                   href={content.secondaryCta.href}
                   className="btn-action-secondary"
-                  data-cursor={content.secondaryCta.cursor || "OPEN"}
+                 
                 >
-                  <span>{content.secondaryCta.label}</span>
+                  {tidyLabel(content.secondaryCta.label)}
                 </a>
               )}
             </div>
@@ -701,8 +606,8 @@ export function SplitMediaSection({ sectionKey, content = {}, layoutOptions = {}
         </div>
 
         {media && (
-          <figure className="cms-split-media tilt-card">
-            {content.mediaBadge && <span className="cms-split-badge">{content.mediaBadge}</span>}
+          <figure className="cms-split-media">
+            {content.mediaBadge && <span className="cms-split-badge">{tidyLabel(content.mediaBadge)}</span>}
             <div className="cms-split-media-frame">
               <Image src={media.src} alt={media.alt || content.titleLead || "Showcase media"} fill sizes="(max-width: 900px) 100vw, 520px" />
             </div>
@@ -721,23 +626,16 @@ export function BentoShowcaseSection({ sectionKey, content = {}, layoutOptions =
 
   return (
     <section className="section-wrap content-grid" {...sectionTagProps(attrs)}>
-      <div className={attrs.headerClass}>
-        {content.tag && <span className="section-tag">{content.tag}</span>}
-        <Heading className="section-title">
-          {content.titleLead} {content.titleAccent && <em>{content.titleAccent}</em>}
-          {content.titleTail || ""}
-        </Heading>
-        {content.subtext && <p className="section-subtext">{content.subtext}</p>}
-      </div>
+      <SectionHeader content={content} className={attrs.headerClass} as={Heading} />
 
       <div className="cms-rail-body cms-bento-grid interactive-zone">
         {items.map((item, i) => {
           const spanClass = item.span === "wide" ? "is-wide" : item.span === "tall" ? "is-tall" : "";
           return (
-            <div key={`${item.title}-${i}`} className={`cms-bento-card tilt-card ${spanClass}`}>
+            <div key={`${item.title}-${i}`} className={`cms-bento-card ${spanClass}`}>
               {(item.badge || item.statValue) && (
                 <div className="cms-bento-top">
-                  {item.badge ? <span className="mission-num">{item.badge}</span> : <span />}
+                  {item.badge ? <span className="about-badge">{tidyLabel(item.badge)}</span> : <span />}
                   {item.statValue && (
                     <div className="cms-bento-stat">
                       <strong className="stat-count-str">{item.statValue}</strong>
@@ -760,8 +658,8 @@ export function BentoShowcaseSection({ sectionKey, content = {}, layoutOptions =
               {item.description && <p>{item.description}</p>}
               {item.cta && (
                 <div style={{ marginTop: "auto", paddingTop: 6 }}>
-                  <a href={item.cta.href} className="btn-action-secondary" data-cursor={item.cta.cursor || "OPEN"}>
-                    <span>{item.cta.label}</span>
+                  <a href={item.cta.href} className="btn-action-secondary">
+                    {tidyLabel(item.cta.label)}
                   </a>
                 </div>
               )}
@@ -780,19 +678,12 @@ export function StatsBannerSection({ sectionKey, content = {}, layoutOptions = {
   return (
     <section className="section-wrap content-grid" {...sectionTagProps(attrs)}>
       {(content.tag || content.titleLead || content.titleAccent) && (
-        <div className={attrs.headerClass}>
-          {content.tag && <span className="section-tag">{content.tag}</span>}
-          <h2 className="section-title">
-            {content.titleLead} {content.titleAccent && <em>{content.titleAccent}</em>}
-            {content.titleTail || ""}
-          </h2>
-          {content.subtext && <p className="section-subtext">{content.subtext}</p>}
-        </div>
+        <SectionHeader content={content} className={attrs.headerClass} />
       )}
 
       <div className="cms-rail-body cms-stats-strip interactive-zone">
         {stats.map((st, i) => (
-          <div key={`${st.label}-${i}`} className="cms-stat-tile tilt-card">
+          <div key={`${st.label}-${i}`} className="cms-stat-tile">
             <div className="cms-stat-value">
               {st.prefix || ""}
               <span className={st.animateCount !== false ? "stat-count-str" : undefined}>{st.value}</span>
@@ -815,19 +706,12 @@ export function GalleryGridSection({ sectionKey, content = {}, layoutOptions = {
 
   return (
     <section className="section-wrap content-grid" {...sectionTagProps(attrs)}>
-      <div className={attrs.headerClass}>
-        {content.tag && <span className="section-tag">{content.tag}</span>}
-        <Heading className="section-title">
-          {content.titleLead} {content.titleAccent && <em>{content.titleAccent}</em>}
-          {content.titleTail || ""}
-        </Heading>
-        {content.subtext && <p className="section-subtext">{content.subtext}</p>}
-      </div>
+      <SectionHeader content={content} className={attrs.headerClass} as={Heading} />
 
       <div className={`cms-rail-body cms-gallery-grid ${colsClass} interactive-zone`}>
         {items.map((item, i) => {
           const cardBody = (
-            <article className="cms-gallery-card tilt-card">
+            <article className="cms-gallery-card">
               {item.image?.src && (
                 <div className="cms-gallery-frame">
                   <Image
@@ -839,7 +723,7 @@ export function GalleryGridSection({ sectionKey, content = {}, layoutOptions = {
                 </div>
               )}
               <div className="cms-gallery-body">
-                {item.badge && <span className="mission-num">{item.badge}</span>}
+                {item.badge && <span className="about-badge">{tidyLabel(item.badge)}</span>}
                 <h3>{item.title}</h3>
                 {item.caption && <p>{item.caption}</p>}
               </div>
@@ -848,7 +732,7 @@ export function GalleryGridSection({ sectionKey, content = {}, layoutOptions = {
 
           if (item.href) {
             return (
-              <a key={`${item.title}-${i}`} href={item.href} data-cursor="OPEN" style={{ textDecoration: "none" }}>
+              <a key={`${item.title}-${i}`} href={item.href} style={{ textDecoration: "none" }}>
                 {cardBody}
               </a>
             );
@@ -866,32 +750,18 @@ export function TimelineStepsSection({ sectionKey, content = {}, layoutOptions =
 
   return (
     <section className="section-wrap content-grid" {...sectionTagProps(attrs)}>
-      <div className={attrs.headerClass}>
-        {content.tag && <span className="section-tag">{content.tag}</span>}
-        <h2 className="section-title">
-          {content.titleLead} {content.titleAccent && <em>{content.titleAccent}</em>}
-          {content.titleTail || ""}
-        </h2>
-        {content.subtext && <p className="section-subtext">{content.subtext}</p>}
-      </div>
+      <SectionHeader content={content} className={attrs.headerClass} />
 
-      {content.dividerLabel && <div className="mission-steps-divider">{content.dividerLabel}</div>}
+      {content.dividerLabel && <h3 className="mission-divider cms-rail-body">{tidyLabel(content.dividerLabel)}</h3>}
 
-      <div className="mission-steps-deck interactive-zone">
-        {steps.map((step, i) => (
-          <div key={`${step.code}-${i}`} className="mission-step tilt-card">
-            <span className="step-code">{step.code}</span>
-            <h3>{step.title}</h3>
-            <p>{step.text}</p>
-          </div>
-        ))}
+      <div className="cms-rail-body">
+        <StepList steps={steps} />
       </div>
 
       {content.cta && (
-        <div className="interactive-zone" style={{ marginTop: 22 }}>
-          <a href={content.cta.href} className="btn-action-primary" data-cursor={content.cta.cursor || "START"}>
-            <span>{content.cta.label}</span>
-            <span>→</span>
+        <div className="cms-rail-body interactive-zone" style={{ marginTop: 32 }}>
+          <a href={content.cta.href} className="btn-action-primary">
+            {tidyLabel(content.cta.label)}
           </a>
         </div>
       )}
@@ -904,17 +774,10 @@ export function VideoShowcaseSection({ sectionKey, content = {}, layoutOptions =
 
   return (
     <section className="section-wrap content-grid" {...sectionTagProps(attrs)}>
-      <div className={attrs.headerClass}>
-        {content.tag && <span className="section-tag">{content.tag}</span>}
-        <h2 className="section-title">
-          {content.titleLead} {content.titleAccent && <em>{content.titleAccent}</em>}
-          {content.titleTail || ""}
-        </h2>
-        {content.subtext && <p className="section-subtext">{content.subtext}</p>}
-      </div>
+      <SectionHeader content={content} className={attrs.headerClass} />
 
-      <div className="cms-rail-body cms-video-card tilt-card interactive-zone">
-        {content.badge && <span className="cms-split-badge">{content.badge}</span>}
+      <div className="cms-rail-body cms-video-card interactive-zone">
+        {content.badge && <span className="cms-split-badge">{tidyLabel(content.badge)}</span>}
         <video
           src={content.videoUrl}
           poster={content.posterUrl || undefined}
@@ -929,9 +792,8 @@ export function VideoShowcaseSection({ sectionKey, content = {}, layoutOptions =
         {content.caption && <div className="cms-split-caption">{content.caption}</div>}
         {content.cta && (
           <div style={{ padding: "14px 16px 18px" }}>
-            <a href={content.cta.href} className="btn-action-primary" data-cursor={content.cta.cursor || "START"}>
-              <span>{content.cta.label}</span>
-              <span>→</span>
+            <a href={content.cta.href} className="btn-action-primary">
+              {tidyLabel(content.cta.label)}
             </a>
           </div>
         )}

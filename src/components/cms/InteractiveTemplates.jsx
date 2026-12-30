@@ -2,10 +2,12 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import Image from "next/image";
-import { ArrowRight, CheckCircle2 } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import { submitEnquiry } from "@/app/actions/enquiry";
 import { useDieStage } from "@/components/cms/DieStageContext";
+import SectionHeader from "@/components/SectionHeader";
 import { sectionLayoutProps } from "@/lib/cms/sectionLayout";
+import { tidyLabel } from "@/lib/labels";
 import {
   ESTIMATOR_CATEGORIES,
   ESTIMATOR_SCOPES,
@@ -22,27 +24,20 @@ export function ComparisonSliderInteractive({ sectionKey, content = {}, layoutOp
 
   return (
     <section className="section-wrap content-grid" {...attrs}>
-      <div className={headerClass}>
-        {content.tag && <span className="section-tag">{content.tag}</span>}
-        <h2 className="section-title">
-          {content.titleLead} {content.titleAccent && <em>{content.titleAccent}</em>}
-          {content.titleTail || ""}
-        </h2>
-        {content.subtext && <p className="section-subtext">{content.subtext}</p>}
-      </div>
+      <SectionHeader content={content} className={headerClass} />
 
       <div className="cms-rail-body interactive-zone">
         <div className="cms-compare-wrap">
           {afterImg && (
             <div className="cms-compare-layer">
               <Image src={afterImg.src} alt={afterImg.alt || "After"} fill sizes="(max-width: 1024px) 100vw, 860px" />
-              <span className="cms-compare-badge is-after">{content.afterLabel || "AFTER"}</span>
+              <span className="cms-compare-badge is-after">{tidyLabel(content.afterLabel || "After")}</span>
             </div>
           )}
           {beforeImg && (
             <div className="cms-compare-layer is-before" style={{ clipPath: `inset(0 ${100 - pct}% 0 0)` }}>
               <Image src={beforeImg.src} alt={beforeImg.alt || "Before"} fill sizes="(max-width: 1024px) 100vw, 860px" />
-              <span className="cms-compare-badge is-before">{content.beforeLabel || "BEFORE"}</span>
+              <span className="cms-compare-badge is-before">{tidyLabel(content.beforeLabel || "Before")}</span>
             </div>
           )}
           <div className="cms-compare-divider" style={{ left: `${pct}%` }} aria-hidden="true">
@@ -61,9 +56,8 @@ export function ComparisonSliderInteractive({ sectionKey, content = {}, layoutOp
 
         {content.cta && (
           <div style={{ marginTop: 18 }}>
-            <a href={content.cta.href} className="btn-action-primary" data-cursor={content.cta.cursor || "START"}>
-              <span>{content.cta.label}</span>
-              <span>→</span>
+            <a href={content.cta.href} className="btn-action-primary">
+              {tidyLabel(content.cta.label)}
             </a>
           </div>
         )}
@@ -89,14 +83,7 @@ export function TabsShowcaseInteractive({ sectionKey, content = {}, layoutOption
 
   return (
     <section className="section-wrap content-grid" {...attrs}>
-      <div className={headerClass}>
-        {content.tag && <span className="section-tag">{content.tag}</span>}
-        <h2 className="section-title">
-          {content.titleLead} {content.titleAccent && <em>{content.titleAccent}</em>}
-          {content.titleTail || ""}
-        </h2>
-        {content.subtext && <p className="section-subtext">{content.subtext}</p>}
-      </div>
+      <SectionHeader content={content} className={headerClass} />
 
       {tabs.length > 0 && activeTab && (
         <div className="cms-rail-body cms-tabs-shell interactive-zone">
@@ -110,14 +97,14 @@ export function TabsShowcaseInteractive({ sectionKey, content = {}, layoutOption
                 className={`cms-tab-btn ${activeIdx === idx ? "is-active" : ""}`}
                 onClick={() => handleSelectTab(idx)}
               >
-                {tab.tabLabel}
+                {tidyLabel(tab.tabLabel)}
               </button>
             ))}
           </div>
 
           <div className="cms-split-layout" style={{ marginTop: 14 }}>
             <div className="cms-split-panel">
-              {activeTab.badge && <span className="mission-num">{activeTab.badge}</span>}
+              {activeTab.badge && <span className="about-badge">{tidyLabel(activeTab.badge)}</span>}
               <h3 style={{ fontSize: "1.35rem", fontWeight: 700, color: "var(--ink)" }}>{activeTab.title}</h3>
               {activeTab.description && <p>{activeTab.description}</p>}
               {Array.isArray(activeTab.bullets) && activeTab.bullets.length > 0 && (
@@ -197,39 +184,31 @@ export function CostEstimatorInteractive({ sectionKey, content = {}, layoutOptio
 
   return (
     <section className="section-wrap content-grid" {...attrs}>
-      <div className={headerClass}>
-        {content.tag && <span className="section-tag">{content.tag}</span>}
-        <h2 className="section-title">
-          {content.titleLead} {content.titleAccent && <em>{content.titleAccent}</em>}
-          {content.titleTail || ""}
-        </h2>
-        {content.subtext && <p className="section-subtext">{content.subtext}</p>}
-      </div>
+      <SectionHeader content={content} className={headerClass} />
 
       <div className="cms-rail-body cms-rich-card interactive-zone">
         {savedEstimate ? (
           <div className="zevo-lead-done" style={{ padding: 12 }}>
             <CheckCircle2 size={32} />
-            <strong>Your custom estimate is ready &amp; logged!</strong>
+            <strong>Your estimate is ready.</strong>
             <div className="zevo-estimate-box" style={{ maxWidth: 540, width: "100%" }}>
               <div>
-                <span>FIRST DEMO</span>
+                <span>First demo</span>
                 <strong>{savedEstimate.firstDemo}</strong>
               </div>
               <div>
-                <span>LAUNCH WINDOW</span>
+                <span>Go live</span>
                 <strong>{savedEstimate.launchWindow}</strong>
               </div>
               <div>
-                <span>TYPICAL INVESTMENT</span>
+                <span>Typical cost</span>
                 <strong>{savedEstimate.rangeHint}</strong>
               </div>
             </div>
-            <p>Our engineers received your specs cleanly inside our studio inbox and will send a detailed breakdown within 24 hours.</p>
+            <p>Our engineers have your details and will send a full breakdown within 24 hours.</p>
             {savedEstimate.whatsappUrl && (
               <a href={savedEstimate.whatsappUrl} target="_blank" rel="noopener noreferrer" className="btn-action-primary">
-                <span>Discuss on WhatsApp</span>
-                <ArrowRight size={14} />
+                Discuss on WhatsApp
               </a>
             )}
           </div>
@@ -245,7 +224,7 @@ export function CostEstimatorInteractive({ sectionKey, content = {}, layoutOptio
               aria-hidden="true"
             />
             <div className="cms-est-block">
-              <span className="mission-num">01 // SELECT SYSTEM TYPE</span>
+              <span className="field-name">What do you want to build?</span>
               <div className="service-chips" style={{ marginTop: 8 }}>
                 {ESTIMATOR_CATEGORIES.map((c) => (
                   <button
@@ -265,7 +244,7 @@ export function CostEstimatorInteractive({ sectionKey, content = {}, layoutOptio
 
             <div className="cms-est-grid">
               <div className="form-group">
-                <label>02 // PROJECT SCOPE</label>
+                <label>Scope</label>
                 <select className="form-input" value={scope} onChange={(e) => setScope(e.target.value)}>
                   {ESTIMATOR_SCOPES.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -275,7 +254,7 @@ export function CostEstimatorInteractive({ sectionKey, content = {}, layoutOptio
                 </select>
               </div>
               <div className="form-group">
-                <label>03 // TIMELINE GOAL</label>
+                <label>Timeline</label>
                 <select className="form-input" value={urgency} onChange={(e) => setUrgency(e.target.value)}>
                   {ESTIMATOR_TIMELINES.map((t) => (
                     <option key={t.id} value={t.id}>
@@ -288,7 +267,7 @@ export function CostEstimatorInteractive({ sectionKey, content = {}, layoutOptio
 
             <div className="cms-est-grid">
               <div className="form-group">
-                <label>04 // YOUR NAME *</label>
+                <label>Your name</label>
                 <input
                   type="text"
                   required
@@ -299,7 +278,7 @@ export function CostEstimatorInteractive({ sectionKey, content = {}, layoutOptio
                 />
               </div>
               <div className="form-group">
-                <label>05 // PHONE / WHATSAPP OR EMAIL *</label>
+                <label>Phone, WhatsApp or email</label>
                 <input
                   type="text"
                   required
@@ -312,7 +291,7 @@ export function CostEstimatorInteractive({ sectionKey, content = {}, layoutOptio
             </div>
 
             <div className="form-group">
-              <label>06 // QUICK WORKFLOW NOTE (OPTIONAL)</label>
+              <label>A note about how you work (optional)</label>
               <input
                 type="text"
                 className="form-input"
@@ -325,8 +304,7 @@ export function CostEstimatorInteractive({ sectionKey, content = {}, layoutOptio
             {error && <div className="zevo-lead-error">{error}</div>}
 
             <button type="submit" className="btn-action-primary" disabled={pending}>
-              <span>{pending ? "CALCULATING & SAVING..." : "UNLOCK MY PROJECT ESTIMATE"}</span>
-              <ArrowRight size={15} />
+              {pending ? "Working it out…" : "Show my estimate"}
             </button>
           </form>
         )}

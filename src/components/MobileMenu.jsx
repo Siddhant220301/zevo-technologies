@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { setMotionMode, useMotionChoice } from "@/lib/motion";
 import { DEFAULT_SITE_SETTINGS } from "@/lib/cms/defaults";
+import { tidyLabel } from "@/lib/labels";
 
 function resolveNavHref(link, home) {
   const raw = (link.href || "").trim();
@@ -61,8 +62,7 @@ export default function MobileMenu({
       <nav className="mobile-menu-nav" aria-label="Sections">
         {navLinks.map((link, i) => (
           <a key={link.id} href={resolveNavHref(link, home)} style={{ "--i": i }} onClick={onClose}>
-            <span className="idx">{String(i + 1).padStart(2, "0")}</span>
-            <span>{link.label}</span>
+            {link.label}
           </a>
         ))}
       </nav>
@@ -76,7 +76,7 @@ export default function MobileMenu({
             title={motion === "full" ? "Switch to lighter motion" : "Switch to full motion"}
             onClick={() => setMotionMode(motion === "full" ? "calm" : "full")}
           >
-            {motion === "full" ? "MOTION: FULL" : "MOTION: LITE"}
+            {motion === "full" ? "Motion: full" : "Motion: light"}
           </button>
         )}
         {headerCfg.showRollDie !== false && (
@@ -88,16 +88,11 @@ export default function MobileMenu({
               onClose();
             }}
           >
-            <span>
-              {headerCfg.rollDieLabel && headerCfg.rollDieLabel !== "ROLL DIE"
-                ? headerCfg.rollDieLabel
-                : "SWITCH APP"}
-            </span>
+            {headerCfg.rollDieLabel && headerCfg.rollDieLabel !== "ROLL DIE" ? tidyLabel(headerCfg.rollDieLabel) : "Next app"}
           </button>
         )}
         <a href={resolvedCtaHref} className="btn-action-primary" onClick={onClose}>
-          <span>{headerCfg.ctaLabel || "CONTACT //"}</span>
-          <span>→</span>
+          {tidyLabel(headerCfg.ctaLabel || "Contact")}
         </a>
       </div>
     </div>
