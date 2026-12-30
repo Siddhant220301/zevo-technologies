@@ -167,7 +167,7 @@ export function buildStagePath({ appFor, contactDock }) {
   // When the footer comes into view the phone leaves with the page, so it
   // never stands in front of the footer
   const footer = document.querySelector("footer");
-  const footerIn = footer && !docks ? footer.getBoundingClientRect().top + window.scrollY - H : Infinity;
+  const footerIn = footer && !docks ? Math.max(0, footer.getBoundingClientRect().top + window.scrollY - H) : Infinity;
 
   // Rests may not overlap: short sections share the time between them
   for (let i = 1; i < rests.length; i++) {

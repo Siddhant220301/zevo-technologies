@@ -17,7 +17,7 @@ export default async function NotFound() {
       actionHref="/#contact"
       untilId="no-action-bar"
     >
-      <section className="svc-hero content-grid" id="hero">
+      <section className="svc-hero svc-hero--full content-grid" id="hero">
         <p className="section-tag">Page not found</p>
         <h1 className="section-title svc-title">There is no page at this address.</h1>
         <p className="svc-lead">

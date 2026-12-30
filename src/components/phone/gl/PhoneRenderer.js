@@ -214,7 +214,9 @@ export default class PhoneRenderer {
       }
     });
     this.ready = true;
-    this.onReady?.();
+    // Shaders the browser has cached are ready at once, while this object is
+    // still being constructed: so it passes itself along
+    this.onReady?.(this);
   }
 
   /** Size of the canvas in the phone's own px, and real pixels per px */

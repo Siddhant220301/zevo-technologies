@@ -13,6 +13,12 @@
   scroll-margin-top: var(--header-height);
 }
 
+/* A page with nothing under its opening fills the screen */
+.svc-hero--full {
+  align-content: center;
+  min-height: 100svh;
+}
+
 .svc-hero > *,
 .svc-grid,
 .svc-fit-list,

@@ -53,10 +53,10 @@ export default function PhoneChassis({
     try {
       renderer = new PhoneRenderer(canvas, {
         letters: LOGO_LETTERS,
-        onReady: () => {
+        onReady: (self) => {
           if (!alive) return;
           window.clearTimeout(timer);
-          if (rendererRef) rendererRef.current = renderer;
+          if (rendererRef) rendererRef.current = self;
           setBody("gl");
         },
         onLost: usePlainBody,
