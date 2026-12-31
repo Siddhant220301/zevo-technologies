@@ -24,7 +24,7 @@ export const FAQS = [
     a: "Most likely. We have built for education, catering, restaurants and healthcare. Every project starts with learning how your business works, and the software is built around that.",
   },
   {
-    q: "Do you work with businesses outside Bengaluru and Mumbai?",
+    q: "Do you work with businesses outside Jaipur and Gurgaon?",
     a: "Yes. We work with businesses across India. Calls, test links and progress updates all happen online, so you can work with us from anywhere.",
   },
   {

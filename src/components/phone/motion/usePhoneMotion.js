@@ -197,14 +197,14 @@ export function usePhoneMotion({
       buildTimer = window.setTimeout(build, 120);
     };
 
-    // Real pixels for the canvas: always a little finer than the screen, so
-    // thin metal edges stay clean. Steps down on a machine that cannot keep up.
+    // Real pixels for the canvas: a little finer than the screen, so thin metal
+    // edges stay clean. Steps down on a machine that cannot keep up.
     const setDensity = (restScale, viewW) => {
       const renderer = rendererRef.current;
       if (!renderer) return;
       const dpr = window.devicePixelRatio || 1;
-      const fine = dpr < 1.5 ? 1.75 : compact ? 1 : 1.15;
-      const cap = Math.sqrt((compact ? 1.9e6 : 3.4e6) / (viewW * VIEW_H));
+      const fine = compact ? 1 : dpr < 1.2 ? 1.5 : dpr < 1.6 ? 1.2 : 1.05;
+      const cap = Math.sqrt((compact ? 1.7e6 : 2.6e6) / (viewW * VIEW_H));
       const wanted = Math.min(cap, Math.min(dpr, 2.5) * fine * restScale) * quality;
       if (Math.abs(wanted - density) / wanted > 0.03 || viewW !== canvasW) {
         density = wanted;

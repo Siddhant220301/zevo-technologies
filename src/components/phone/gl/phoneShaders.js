@@ -72,7 +72,7 @@ uniform float uEye;
 uniform float uFinish;   // 0 black titanium, 1 natural titanium
 uniform float uScreenOn; // 0 display off, 1 on
 uniform float uGlass;    // strength of the reflection over the live screen
-uniform vec2 uSway;      // the room leans a little with the cursor
+uniform vec4 uSway;      // the room leans a little with the cursor (cos, sin, cos, sin)
 uniform vec3 uLight[${LIGHT_COUNT}];
 uniform vec3 uSky;
 uniform vec3 uFloor;
@@ -92,8 +92,8 @@ const vec2 L_SIZE[${LIGHT_COUNT}] = vec2[${LIGHT_COUNT}](${lightBasis
 // gradient along its length.
 vec3 room(vec3 d, float rough, float lights) {
   d = normalize(d * 1150.0 + vPos);
-  d.xz = mat2(cos(uSway.x), sin(uSway.x), -sin(uSway.x), cos(uSway.x)) * d.xz;
-  d.yz = mat2(cos(uSway.y), sin(uSway.y), -sin(uSway.y), cos(uSway.y)) * d.yz;
+  d.xz = mat2(uSway.x, uSway.y, -uSway.y, uSway.x) * d.xz;
+  d.yz = mat2(uSway.z, uSway.w, -uSway.w, uSway.z) * d.yz;
   float blur = mix(0.06, 0.95, rough);
   vec3 c = mix(uFloor, uSky, smoothstep(-0.9, 0.9, -d.y));
   // The side of the room behind the visitor is in shade
@@ -184,12 +184,19 @@ export const lensGlass = (radius) => `    // Glass elements at different depths,
 // The end of main(): the lighting, worked out once for all materials
 export const LIGHTING = `  float nv = clamp(dot(n, v), 0.0, 1.0);
   vec3 r = reflect(-v, n);
-  vec3 mirrored = room(r, rough, lights) * 0.46;
-  mirrored += room(r + brush * 0.24, rough, lights) * 0.27;
-  mirrored += room(r - brush * 0.24, rough, lights) * 0.27;
+  // The room is the costly part, so it is only looked up where it shows: three
+  // times on brushed metal, once on glass (most of the picture is the live
+  // screen, which only needs its reflection)
+  vec3 mirrored = room(r, rough, lights);
+  if (dot(brush, brush) > 0.0) {
+    mirrored *= 0.46;
+    mirrored += room(r + brush * 0.24, rough, lights) * 0.27;
+    mirrored += room(r - brush * 0.24, rough, lights) * 0.27;
+  }
   vec3 f = shine + (1.0 - shine) * pow(1.0 - nv, 5.0) * (1.0 - rough);
-  vec3 c = emit + mirrored * f + albedo * room(n, 1.0, 1.0) * 1.25;
-  c += room(reflect(-v, n2), 0.1, 1.0) * shine2;
+  vec3 c = emit + mirrored * f;
+  if (through < 0.999 && dot(albedo, albedo) > 0.0) c += albedo * room(n, 1.0, 1.0) * 1.25;
+  if (dot(shine2, shine2) > 0.0) c += room(reflect(-v, n2), 0.1, 1.0) * shine2;
 
   // The front glass mirrors two tall windows, one to each side, that cross
   // the screen as the device turns from one side of the page to the other
@@ -345,8 +352,9 @@ void main() {
   gl_Position = vec4(aCorner.x, -aCorner.y, 0.9999, 1.0);
 }`;
 
-// Soft shadow of the phone on the page behind it: a blurred rounded box,
-// integrated exactly along x and in a few steps along y
+// Soft shadow of the device on the page behind it: a blurred rounded box,
+// integrated exactly along x and in a few steps along y. It has no detail, so
+// it is worked out on a quarter-size picture and enlarged (SHADOW_LAY).
 export const SHADOW_FRAGMENT = `#version 300 es
 precision highp float;
 in vec2 vP;
@@ -354,7 +362,6 @@ uniform vec2 uView;
 uniform vec2 uCentre;
 uniform vec2 uHalf;
 uniform vec2 uAxis;
-uniform vec3 uTint;
 uniform float uStrength;
 uniform float uLift;
 out vec4 outColor;
@@ -393,6 +400,18 @@ void main() {
   a += 0.22 * blurred(turn * (vP - uCentre - vec2(20.0, 76.0) * uLift), uHalf - 26.0, corner, 66.0 * uLift);
   vec2 rim = uView - abs(vP);
   a *= uStrength * smoothstep(0.0, 70.0, min(rim.x, rim.y));
+  outColor = vec4(clamp(a, 0.0, 1.0));
+}`;
+
+export const SHADOW_LAY = `#version 300 es
+precision highp float;
+in vec2 vP;
+uniform vec2 uView;
+uniform vec3 uTint;
+uniform sampler2D uSoft;
+out vec4 outColor;
+void main() {
+  float a = texture(uSoft, vec2(vP.x, -vP.y) / uView * 0.5 + 0.5).r;
   // A little grain keeps the long gradient free of banding
   float grain = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
   a = clamp(a + grain / 255.0, 0.0, 1.0) * step(0.002, a);

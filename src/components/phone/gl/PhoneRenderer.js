@@ -1,5 +1,5 @@
 import { BODY, buildPhoneMesh } from "./phoneGeometry.js";
-import { BODY_FRAGMENT, BODY_VERTEX, SHADOW_FRAGMENT, SHADOW_VERTEX } from "./phoneShaders.js";
+import { BODY_FRAGMENT, BODY_VERTEX, SHADOW_FRAGMENT, SHADOW_LAY, SHADOW_VERTEX } from "./phoneShaders.js";
 
 // Tablet and laptop: deviceKits.js, fetched only when one is switched on
 const PHONE_KIT = {
@@ -11,6 +11,10 @@ const PHONE_KIT = {
 // Distance of the eye from the page in CSS px. PhoneChassis sets the same
 // number as CSS `perspective`, which keeps the live screen inside the body.
 export const EYE = 1900;
+
+// The shadow is worked out on a small picture of its own
+const SOFT_W = 208;
+const SOFT_H = 256;
 
 const DEG = Math.PI / 180;
 const mix = (a, b, t) => a + (b - a) * t;
@@ -127,6 +131,7 @@ export default class PhoneRenderer {
     this.kits = {};
     this.run = 0;
     this.view = [1, 1];
+    this.area = [0, 0, 1, 1];
     this.pollId = 0;
     const gl = canvas.getContext("webgl2", {
       alpha: true,
@@ -159,6 +164,17 @@ export default class PhoneRenderer {
     this.kits = {};
     this.parallel = gl.getExtension("KHR_parallel_shader_compile");
     this.shadow = this.compile(SHADOW_VERTEX, SHADOW_FRAGMENT);
+    this.lay = this.compile(SHADOW_VERTEX, SHADOW_LAY);
+    this.soft = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, this.soft);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, SOFT_W, SOFT_H);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    this.softTarget = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.softTarget);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.soft, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 
     this.shadowShape = gl.createVertexArray();
     gl.bindVertexArray(this.shadowShape);
@@ -264,7 +280,7 @@ export default class PhoneRenderer {
     cancelAnimationFrame(this.pollId);
     if (this.disposed) return;
     const { gl, parallel } = this;
-    const all = [this.shadow, ...Object.values(this.kits)];
+    const all = [this.shadow, this.lay, ...Object.values(this.kits)];
     all.forEach((p) => {
       if (p.ready || p.failed) return;
       if (parallel && !gl.getProgramParameter(p.program, parallel.COMPLETION_STATUS_KHR)) return;
@@ -272,7 +288,7 @@ export default class PhoneRenderer {
       if (!gl.getProgramParameter(p.program, gl.LINK_STATUS)) {
         p.failed = true;
         const log = p.shaders.map((s) => gl.getShaderInfoLog(s)).join("\n") || gl.getProgramInfoLog(p.program);
-        if (p === this.shadow || p.id === this.first) this.onFail?.(new Error(`Device shader: ${log}`));
+        if (!p.id || p.id === this.first) this.onFail?.(new Error(`Device shader: ${log}`));
         return;
       }
       p.shaders.forEach((s) => gl.deleteShader(s));
@@ -284,7 +300,7 @@ export default class PhoneRenderer {
       p.ready = true;
       if (this.ready && p.id) this.onKit?.(p.id);
     });
-    if (!this.ready && this.shadow.ready && this.has(this.first)) {
+    if (!this.ready && this.shadow.ready && this.lay.ready && this.has(this.first)) {
       this.ready = true;
       // Shaders the browser has cached are ready at once, while this object is
       // still being constructed: so it passes itself along
@@ -295,19 +311,30 @@ export default class PhoneRenderer {
     }
   }
 
-  /** Size of the canvas in the device's own px, and real pixels per px */
+  /**
+   * Size of the picture in the device's own px, and real pixels per px.
+   *
+   * Building a new drawing surface holds the page up for a moment, and the
+   * device changes size at almost every section. So the surface is built once,
+   * a little larger than needed, and a smaller picture is drawn in the middle
+   * of it; the rest stays transparent.
+   */
   resize(width, height, density) {
     const { canvas, gl } = this;
     this.view = [width / 2, height / 2];
-    canvas.style.width = `${width}px`;
-    canvas.style.height = `${height}px`;
-    const w = Math.max(2, Math.round(width * density));
-    const h = Math.max(2, Math.round(height * density));
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
+    let w = Math.max(2, Math.round(width * density));
+    let h = Math.max(2, Math.round(height * density));
+    const tooSmall = canvas.width < w || canvas.height < h;
+    if (tooSmall || canvas.width * canvas.height > w * h * 4) {
+      canvas.width = Math.ceil((w * 1.06) / 2) * 2;
+      canvas.height = Math.ceil((h * 1.06) / 2) * 2;
     }
-    gl.viewport(0, 0, w, h);
+    // Same number of spare pixels on both sides
+    w -= (canvas.width - w) % 2;
+    h -= (canvas.height - h) % 2;
+    canvas.style.width = `${(canvas.width * width) / w}px`;
+    canvas.style.height = `${(canvas.height * height) / h}px`;
+    this.area = [(canvas.width - w) / 2, (canvas.height - h) / 2, w, h];
   }
 
   // Where the shadow falls: its middle, half its size and which way is up.
@@ -368,17 +395,18 @@ export default class PhoneRenderer {
     const lid = hinge ? { m: mul(m, turnX((pose.lid ?? 109) - 90)), at: place(m, [0, hinge.Y, hinge.Z], at) } : null;
 
     gl.clearColor(0, 0, 0, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-    /* Shadow first: the body is then written over it */
+    /* Shadow first: small and soft, then laid down; the body goes over it */
     const strength = (pose.shadow ?? 1) * mix(1, 0.9, night);
     if (strength > 0.01) {
       const u = shadow.uniforms;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.softTarget);
+      gl.viewport(0, 0, SOFT_W, SOFT_H);
+      gl.clear(gl.COLOR_BUFFER_BIT);
       gl.useProgram(shadow.program);
       gl.bindVertexArray(this.shadowShape);
       gl.disable(gl.DEPTH_TEST);
       gl.uniform2f(u.uView, view[0], view[1]);
-      gl.uniform3fv(u.uTint, mixColour(SHADE.day, SHADE.night, night));
       gl.uniform1f(u.uLift, pose.lift ?? 1);
       this.shadows(kit, m, at, lid, tumble).forEach(({ up, centre, half }, i, all) => {
         if (i > 0) {
@@ -392,6 +420,20 @@ export default class PhoneRenderer {
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       });
       gl.disable(gl.BLEND);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+    gl.viewport(...this.area);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    if (strength > 0.01) {
+      const u = this.lay.uniforms;
+      gl.useProgram(this.lay.program);
+      gl.bindVertexArray(this.shadowShape);
+      gl.uniform2f(u.uView, view[0], view[1]);
+      gl.uniform3fv(u.uTint, mixColour(SHADE.day, SHADE.night, night));
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.soft);
+      gl.uniform1i(u.uSoft, 0);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
 
     const u = kit.uniforms;
@@ -404,7 +446,8 @@ export default class PhoneRenderer {
     gl.uniform1f(u.uFinish, pose.finish || 0);
     gl.uniform1f(u.uScreenOn, pose.screenOn ?? 1);
     gl.uniform1f(u.uGlass, pose.glass ?? 0.1);
-    gl.uniform2f(u.uSway, pose.swayX || 0, pose.swayY || 0);
+    const [sx, sy] = [pose.swayX || 0, pose.swayY || 0];
+    gl.uniform4f(u.uSway, Math.cos(sx), Math.sin(sx), Math.cos(sy), Math.sin(sy));
     gl.uniform3fv(u["uLight[0]"], DAY.lights.flatMap((day, i) => mixColour(day, NIGHT.lights[i], night)));
     gl.uniform3fv(u.uWindow, mixColour(DAY.window, NIGHT.window, night));
     gl.uniform3fv(u.uSky, mixColour(DAY.sky, NIGHT.sky, night));
@@ -445,6 +488,8 @@ export default class PhoneRenderer {
     gl.deleteBuffer(this.quadBuffer);
     gl.deleteVertexArray(this.shadowShape);
     gl.deleteTexture(this.logo);
-    if (this.shadow) gl.deleteProgram(this.shadow.program);
+    gl.deleteTexture(this.soft);
+    gl.deleteFramebuffer(this.softTarget);
+    [this.shadow, this.lay].forEach((p) => p && gl.deleteProgram(p.program));
   }
 }

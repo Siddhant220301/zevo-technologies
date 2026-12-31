@@ -17,8 +17,8 @@ export const SITE = {
 
   // The cities the studio works from
   locations: [
-    { city: "Bengaluru", region: "Karnataka" },
-    { city: "Mumbai", region: "Maharashtra" },
+    { city: "Jaipur", region: "Rajasthan" },
+    { city: "Gurgaon", region: "Haryana" },
   ],
 
   // The social icons in the footer, in this order. Paste the full address of

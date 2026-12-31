@@ -19,6 +19,13 @@ const LEGACY_COPY = new Map([
     "Animation built straight into your website, like the die on our home page.",
     "Animation built straight into your website, like the interactive device stage on our home page.",
   ],
+  // Saved with its end cut off
+  [
+    "We design and build ERP systems, web apps and websites for growing businesses, like the university ERP.",
+    "We design and build ERP systems, web apps and websites for growing businesses, from a university ERP to a hospital website.",
+  ],
+  // The studios are in Jaipur and Gurgaon now
+  ["Do you work with businesses outside Bengaluru and Mumbai?", "Do you work with businesses outside Jaipur and Gurgaon?"],
 ]);
 
 // Returns a copy with any legacy sentence replaced (other values unchanged)
