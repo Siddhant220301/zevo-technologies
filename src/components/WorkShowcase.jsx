@@ -5,7 +5,9 @@ import Image from "next/image";
 import ReelFilm from "@/components/ReelFilm";
 import SectionHeader from "@/components/SectionHeader";
 import { useDieStage } from "@/components/cms/DieStageContext";
-import { gsap } from "@/lib/gsap";
+import { appPosition } from "@/components/phone/phoneData";
+import { everyFrame, scrollNow } from "@/lib/clock";
+import { countUp } from "@/lib/countUp";
 import { sectionLayoutProps } from "@/lib/cms/sectionLayout";
 import { tidyLabel } from "@/lib/labels";
 import { getMotionMode } from "@/lib/motion";
@@ -30,6 +32,9 @@ const scrollPageTo = (top, immediate) => {
   if (lenis) lenis.scrollTo(top, immediate ? { immediate: true } : { duration: 1.1 });
   else window.scrollTo({ top, behavior: immediate ? "instant" : "smooth" });
 };
+
+// The ERP app holds two products; the project says which one it is about
+const PORTALS = { "doorbeen-catering-erp": "doorbeen", "ips-erp": "ips" };
 
 export default function WorkShowcase({
   sectionKey = "cases",
@@ -123,31 +128,57 @@ export default function WorkShowcase({
     if (!pinned || !scroller || !sticky || !view || !track) return undefined;
 
     const panels = Array.from(track.children);
+    const parts = panels.map((panel) => ({
+      panel,
+      media: panel.querySelector(".work-media"),
+      still: panel.querySelector(".work-still"),
+    }));
+    const bar = scroller.querySelector(".work-progress span");
+    const index = scroller.querySelector(".work-index");
     const last = panels.length - 1;
-    let frame = 0;
-    let step = 0;
+    let place = { top: 0, height: 1, range: 1, screen: 1, step: 0, fade: 0.62 };
+    let lastY = null;
+    let near = true;
     let current = -1;
 
+    // Everything is measured here, once per page size, and only moved below:
+    // each frame sets the few elements that change and asks for nothing
     const measure = () => {
-      step = panels.length > 1 ? panels[1].offsetLeft - panels[0].offsetLeft : 0;
+      const rect = scroller.getBoundingClientRect();
+      place = {
+        top: rect.top + window.scrollY,
+        height: rect.height,
+        range: Math.max(1, rect.height - sticky.offsetHeight),
+        screen: window.innerHeight,
+        step: panels.length > 1 ? panels[1].offsetLeft - panels[0].offsetLeft : 0,
+        fade: window.matchMedia("(max-width: 1024px)").matches ? 0.8 : 0.62,
+      };
+      lastY = null;
     };
     const update = () => {
-      frame = 0;
-      const rect = scroller.getBoundingClientRect();
-      const range = Math.max(1, rect.height - sticky.offsetHeight);
-      const progress = clamp01(-rect.top / range);
+      const y = scrollNow();
+      if (y === lastY) return;
+      lastY = y;
+      const inReach = y > place.top - place.screen * 1.2 && y < place.top + place.height + place.screen * 0.2;
+      if (!inReach && !near) return;
+      near = inReach;
+      const progress = clamp01((y - place.top) / place.range);
       const raw = progress * last;
       const seg = Math.min(Math.floor(raw), Math.max(last - 1, 0));
       const pos = last > 0 ? seg + glide(raw - seg) : 0;
-      track.style.transform = `translate3d(${(-pos * step).toFixed(1)}px, 0, 0)`;
-      scroller.style.setProperty("--work-progress", progress.toFixed(4));
+      track.style.transform = `translate3d(${(-pos * place.step).toFixed(1)}px, 0, 0)`;
+      if (bar) bar.style.transform = `scaleX(${progress.toFixed(4)})`;
       // As the section lets go of the screen, the project list fades: the phone
       // grows into its next place there
-      scroller.style.setProperty("--leave", clamp01((window.innerHeight - rect.bottom) / 150).toFixed(3));
-      panels.forEach((panel, n) => {
+      const bottom = place.top + place.height - y;
+      if (index) index.style.opacity = (1 - clamp01((place.screen - bottom) / 150)).toFixed(3);
+      parts.forEach(({ panel, media, still }, n) => {
         const d = n - pos;
-        panel.style.setProperty("--shift", Math.max(-1, Math.min(1, d)).toFixed(3));
-        panel.style.setProperty("--dist", Math.min(1, Math.abs(d)).toFixed(3));
+        const far = Math.min(1, Math.abs(d));
+        panel.style.opacity = (1 - far * place.fade).toFixed(3);
+        if (media) media.style.transform = `scale(${(1 - far * 0.05).toFixed(4)})`;
+        // The picture drifts against its frame, for depth
+        if (still) still.style.translate = `${(Math.max(-1, Math.min(1, d)) * -4.4).toFixed(2)}% 0`;
       });
       const now = Math.round(pos);
       if (now !== current) {
@@ -155,13 +186,6 @@ export default function WorkShowcase({
         activeRef.current = now;
         setActive(now);
       }
-    };
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    const onResize = () => {
-      measure();
-      schedule();
     };
     const keepStill = () => {
       if (view.scrollLeft !== 0) view.scrollLeft = 0;
@@ -194,27 +218,30 @@ export default function WorkShowcase({
     };
 
     measure();
-    schedule();
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", onResize);
+    update();
+    const stop = everyFrame(update);
+    const sizes = new ResizeObserver(measure);
+    sizes.observe(document.body);
+    window.addEventListener("resize", measure);
     view.addEventListener("scroll", keepStill, { passive: true });
     view.addEventListener("touchstart", onTouchStart, { passive: true });
     view.addEventListener("touchend", onTouchEnd, { passive: true });
     track.addEventListener("focusin", onFocus);
     return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", onResize);
+      stop();
+      sizes.disconnect();
+      window.removeEventListener("resize", measure);
       view.removeEventListener("scroll", keepStill);
       view.removeEventListener("touchstart", onTouchStart);
       view.removeEventListener("touchend", onTouchEnd);
       track.removeEventListener("focusin", onFocus);
       track.style.removeProperty("transform");
-      scroller.style.removeProperty("--work-progress");
-      scroller.style.removeProperty("--leave");
-      panels.forEach((panel) => {
-        panel.style.removeProperty("--shift");
-        panel.style.removeProperty("--dist");
+      bar?.style.removeProperty("transform");
+      index?.style.removeProperty("opacity");
+      parts.forEach(({ panel, media, still }) => {
+        panel.style.removeProperty("opacity");
+        media?.style.removeProperty("transform");
+        still?.style.removeProperty("translate");
       });
     };
   }, [pinned, list.length]);
@@ -258,28 +285,7 @@ export default function WorkShowcase({
     counted.current.add(active);
     const panel = trackRef.current ? trackRef.current.children[active] : null;
     if (!panel) return;
-    panel.querySelectorAll(".work-fact strong").forEach((el) => {
-      const text = el.textContent;
-      const match = /^(\D*)(\d{1,4})(\D*)$/.exec(text);
-      if (!match || Number(match[2]) < 2) return;
-      const [, before, digits, after] = match;
-      const state = { n: 0 };
-      gsap.to(state, {
-        n: Number(digits),
-        duration: 0.9,
-        delay: 0.15,
-        ease: "power2.out",
-        onUpdate: () => {
-          el.textContent = `${before}${Math.round(state.n)}${after}`;
-        },
-        onComplete: () => {
-          el.textContent = text;
-        },
-        onInterrupt: () => {
-          el.textContent = text;
-        },
-      });
-    });
+    panel.querySelectorAll(".work-fact strong").forEach((el) => countUp(el, 0.15));
   }, [active, seen]);
 
   // The phone opens the app of the project in front: when another project
@@ -289,10 +295,8 @@ export default function WorkShowcase({
     const openOnPhone = () => {
       const project = list[activeRef.current];
       if (!project) return;
-      const erpPortal =
-        project.slug === "doorbeen-catering-erp" ? "doorbeen" : project.slug === "ips-erp" ? "ips" : undefined;
       // The phone ignores this unless it stands at this section
-      handleFace(faceOf(project), { erpPortal, section: sectionKey });
+      handleFace(faceOf(project), { erpPortal: PORTALS[project.slug], section: sectionKey });
     };
     if (seen) openOnPhone();
     window.addEventListener("zevo:work-sync", openOnPhone);
@@ -332,6 +336,9 @@ export default function WorkShowcase({
     <section
       className="section-wrap content-grid work-section"
       {...attrs}
+      // The app of the project in front, so the stage knows what comes next
+      data-led-face={faceOf(list[active] || list[0])}
+      data-led-apps={list.map((project) => appPosition("app", faceOf(project), PORTALS[project.slug])).join(" ")}
     >
       {/* The heading stands over the projects: the phone keeps the right side */}
       <SectionHeader content={content} className="section-header-left" fallbackTail="." />

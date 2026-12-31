@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
+import { scrollNow } from "@/lib/clock";
+import { countUp } from "@/lib/countUp";
 import { gsap, ScrollTrigger, SplitText } from "@/lib/gsap";
 import { getMotionMode } from "@/lib/motion";
 
@@ -115,22 +117,25 @@ export default function MotionDirector() {
 
       /* ---------------- Marquee leans into the scroll ---------------- */
       if (calm) return;
-      const track = document.querySelector(".marquee-track");
-      const drift = track && track.getAnimations ? track.getAnimations()[0] : null;
-      if (drift) {
-        let rate = 1;
-        const settleRate = () => {
-          rate += (1 - rate) * 0.06;
-          drift.playbackRate = rate;
-        };
-        gsap.ticker.add(settleRate);
-        cleanups.push(() => gsap.ticker.remove(settleRate));
+      // It drifts by itself (CSS); scrolling carries it on a little. Both only
+      // while it is in view.
+      const line = document.querySelector(".enterprise-marquee-wrap");
+      const track = line?.querySelector(".marquee-track");
+      if (track) {
+        const rest = (inView) => line.classList.toggle("is-away", !inView);
         ScrollTrigger.create({
-          start: 0,
-          end: "max",
+          trigger: line,
+          start: "top bottom",
+          end: "bottom top",
+          onToggle: (self) => rest(self.isActive),
+          onRefresh: (self) => rest(self.isActive),
           onUpdate: (self) => {
-            rate = Math.min(1 + Math.abs(self.getVelocity()) / 1400, 3.5);
+            track.style.translate = `${(self.progress * -150).toFixed(1)}px 0`;
           },
+        });
+        cleanups.push(() => {
+          line.classList.remove("is-away");
+          track.style.removeProperty("translate");
         });
       }
 
@@ -165,18 +170,23 @@ export default function MotionDirector() {
       // anywhere on the page.
       const steps = Array.from(document.querySelectorAll(".mission-step"));
       if (steps.length) {
+        let tops = [];
         const light = () => {
-          const line = window.innerHeight * 0.72;
-          steps.forEach((card) => card.classList.toggle("is-lit", card.getBoundingClientRect().top < line));
+          const line = scrollNow() + window.innerHeight * 0.72;
+          steps.forEach((card, i) => card.classList.toggle("is-lit", tops[i] < line));
+        };
+        const measure = () => {
+          tops = steps.map((card) => card.getBoundingClientRect().top + window.scrollY);
+          light();
         };
         ScrollTrigger.create({
           trigger: steps[0].parentElement,
           start: "top bottom",
           end: "bottom top",
           onUpdate: light,
-          onRefresh: light,
+          onRefresh: measure,
         });
-        light();
+        measure();
       }
 
       // ERP: the rented-software drawbacks are struck through one by one,
@@ -263,32 +273,10 @@ export default function MotionDirector() {
       return true;
     };
 
-    // A figure built around one whole number counts up as its card arrives
-    // ("75%", "72", "~10 min"); words ("P&L", "Photos") are left as written
-    const countUp = (card, delay) => {
+    // Figures count up as their card arrives
+    const countFigures = (card, delay) => {
       if (calm) return;
-      card.querySelectorAll(".stat-count-str").forEach((el) => {
-        const text = el.textContent;
-        const match = /^(\D*)(\d{1,4})(\D*)$/.exec(text);
-        if (!match || Number(match[2]) < 2) return;
-        const [, before, digits, after] = match;
-        const state = { n: 0 };
-        gsap.to(state, {
-          n: Number(digits),
-          duration: 0.9,
-          delay: delay + 0.2,
-          ease: "power2.out",
-          onUpdate: () => {
-            el.textContent = `${before}${Math.round(state.n)}${after}`;
-          },
-          onComplete: () => {
-            el.textContent = text;
-          },
-          onInterrupt: () => {
-            el.textContent = text;
-          },
-        });
-      });
+      card.querySelectorAll(".stat-count-str").forEach((el) => countUp(el, delay + 0.2));
     };
 
     const reveal = (el, delay) => {
@@ -298,7 +286,7 @@ export default function MotionDirector() {
         return;
       }
       enter(el, delay);
-      countUp(el, delay);
+      countFigures(el, delay);
     };
 
     const failOpen = () => {

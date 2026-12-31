@@ -4,32 +4,35 @@ import { LAPTOP_FRAGMENT, TABLET_FRAGMENT } from "./deviceShaders.js";
 // What PhoneRenderer needs to draw the tablet and the laptop. Loaded only when
 // one of them is switched on (Admin → Theme → Phone).
 
-// The keyboard deck, drawn once at 2 px per unit. Red: keys. Green: what is
-// printed on them. Blue: shading (the dip round each key, the trackpad edge).
+// The keyboard deck, drawn once at 2.5 px per unit. Red: the black bed and its
+// keys. Green: what is printed on them. Blue: how light a black part is (keys
+// stand a little out of their bed), or how much a part of the metal is shaded
+// (speaker holes, the line round the trackpad).
+const DETAIL = 2.5;
+
 function drawDeck() {
   const { W, D } = LAPTOP;
   const canvas = document.createElement("canvas");
-  canvas.width = W * 2;
-  canvas.height = D * 2;
+  canvas.width = W * DETAIL;
+  canvas.height = D * DETAIL;
   const ctx = canvas.getContext("2d");
-  ctx.scale(2, 2);
+  ctx.scale(DETAIL, DETAIL);
   ctx.fillStyle = "#000";
   ctx.fillRect(0, 0, W, D);
-  ctx.globalCompositeOperation = "lighter";
   const box = (x, y, w, h, r) => {
     ctx.beginPath();
     ctx.roundRect(x, y, w, h, r);
   };
 
-  const { UNIT, GAP, TOP, ROWS, PAD } = KEYBOARD;
-  const left = (W - UNIT * 14.5) / 2;
-  const tall = ROWS.reduce((sum, row) => sum + row.h, 0);
-  // The keyboard sits a little lower than the deck
-  ctx.filter = "blur(2.5px)";
-  ctx.fillStyle = "rgb(0,0,120)";
-  box(left - 3, TOP - 3, UNIT * 14.5 + 6 - GAP, tall + 6 - GAP, 8);
+  const { UNIT, GAP, TOP, ROWS, PAD, BED, SPEAKER } = KEYBOARD;
+  const wide = UNIT * 14.5 - GAP;
+  const tall = ROWS.reduce((sum, row) => sum + row.h, 0) - GAP;
+  const left = (W - wide) / 2;
+
+  // The bed
+  ctx.fillStyle = "rgb(255,0,26)";
+  box(left - BED, TOP - BED, wide + BED * 2, tall + BED * 2, 9);
   ctx.fill();
-  ctx.filter = "none";
 
   let y = TOP;
   ROWS.forEach((row) => {
@@ -37,35 +40,46 @@ function drawDeck() {
     row.keys.forEach(([units, print]) => {
       const w = units * UNIT - GAP;
       const h = row.h - GAP;
-      ctx.fillStyle = "rgb(0,0,150)";
-      box(x - 1.1, y - 1.1, w + 2.2, h + 2.2, 5.6);
-      ctx.fill();
-      // Keys cover their own dip
-      ctx.globalCompositeOperation = "source-over";
-      ctx.fillStyle = "rgb(255,0,0)";
-      box(x, y, w, h, 4.6);
+      // Each key catches a little light along its upper edge
+      const cap = ctx.createLinearGradient(0, y, 0, y + h);
+      cap.addColorStop(0, "rgb(255,0,150)");
+      cap.addColorStop(0.12, "rgb(255,0,104)");
+      cap.addColorStop(1, "rgb(255,0,84)");
+      ctx.fillStyle = cap;
+      box(x, y, w, h, 4.4);
       ctx.fill();
       if (print) {
         const word = print.length > 1;
-        ctx.fillStyle = "rgb(255,255,0)";
-        ctx.font = `500 ${word ? 7 : 11.5}px "Helvetica Neue", Arial, sans-serif`;
+        ctx.fillStyle = "rgb(255,235,84)";
+        ctx.font = `400 ${word ? 5.6 : 9.4}px "Helvetica Neue", Arial, sans-serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(print, x + w / 2, y + h / 2 + 0.5);
       }
-      ctx.globalCompositeOperation = "lighter";
       x += units * UNIT;
     });
     y += row.h;
   });
 
+  // Speakers: fine rows of holes, as tall as the keyboard
+  ctx.fillStyle = "rgb(0,0,205)";
+  [left - BED - SPEAKER.AWAY - SPEAKER.W, left + wide + BED + SPEAKER.AWAY].forEach((from) => {
+    for (let sy = TOP - BED + 2; sy < TOP + tall + BED - 1; sy += 3) {
+      for (let sx = from + (Math.round(sy) % 2 ? 1.5 : 0); sx < from + SPEAKER.W; sx += 3) {
+        ctx.beginPath();
+        ctx.arc(sx, sy, 0.86, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  });
+
   // Trackpad: only its hairline shows
-  ctx.strokeStyle = "rgb(0,0,150)";
-  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = "rgb(0,0,120)";
+  ctx.lineWidth = 1;
   box((W - PAD.W) / 2, D - PAD.BOTTOM - PAD.H, PAD.W, PAD.H, PAD.R);
   ctx.stroke();
   // The notch to open the lid with
-  ctx.fillStyle = "rgb(0,0,110)";
+  ctx.fillStyle = "rgb(0,0,120)";
   box(W / 2 - 42, D - 3.4, 84, 8, 4);
   ctx.fill();
   return canvas;

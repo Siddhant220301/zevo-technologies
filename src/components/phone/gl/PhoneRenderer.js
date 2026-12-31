@@ -13,8 +13,8 @@ const PHONE_KIT = {
 export const EYE = 1900;
 
 // The shadow is worked out on a small picture of its own
-const SOFT_W = 208;
-const SOFT_H = 256;
+const SOFT_W = 144;
+const SOFT_H = 176;
 
 const DEG = Math.PI / 180;
 const mix = (a, b, t) => a + (b - a) * t;
@@ -129,6 +129,8 @@ export default class PhoneRenderer {
     this.disposed = false;
     this.wanted = new Set([first]);
     this.kits = {};
+    // Bodies that are ready but have never been drawn (see draw)
+    this.unused = [];
     this.run = 0;
     this.view = [1, 1];
     this.area = [0, 0, 1, 1];
@@ -162,6 +164,7 @@ export default class PhoneRenderer {
     const { gl } = this;
     this.run += 1;
     this.kits = {};
+    this.unused = [];
     this.parallel = gl.getExtension("KHR_parallel_shader_compile");
     this.shadow = this.compile(SHADOW_VERTEX, SHADOW_FRAGMENT);
     this.lay = this.compile(SHADOW_VERTEX, SHADOW_LAY);
@@ -298,7 +301,10 @@ export default class PhoneRenderer {
         p.uniforms[name] = gl.getUniformLocation(p.program, name);
       }
       p.ready = true;
-      if (this.ready && p.id) this.onKit?.(p.id);
+      if (this.ready && p.id) {
+        this.unused.push(p);
+        this.onKit?.(p.id);
+      }
     });
     if (!this.ready && this.shadow.ready && this.lay.ready && this.has(this.first)) {
       this.ready = true;
@@ -316,18 +322,19 @@ export default class PhoneRenderer {
    *
    * Building a new drawing surface holds the page up for a moment, and the
    * device changes size at almost every section. So the surface is built once,
-   * a little larger than needed, and a smaller picture is drawn in the middle
-   * of it; the rest stays transparent.
+   * for the largest size it will get (most), and a smaller picture is drawn in
+   * the middle of it; the rest stays transparent.
    */
-  resize(width, height, density) {
+  resize(width, height, density, most = density) {
     const { canvas, gl } = this;
     this.view = [width / 2, height / 2];
     let w = Math.max(2, Math.round(width * density));
     let h = Math.max(2, Math.round(height * density));
     const tooSmall = canvas.width < w || canvas.height < h;
-    if (tooSmall || canvas.width * canvas.height > w * h * 4) {
-      canvas.width = Math.ceil((w * 1.06) / 2) * 2;
-      canvas.height = Math.ceil((h * 1.06) / 2) * 2;
+    if (tooSmall || canvas.width * canvas.height > w * h * 6) {
+      const spare = Math.max(1, most / density) * 1.02;
+      canvas.width = Math.ceil((w * spare) / 2) * 2;
+      canvas.height = Math.ceil((h * spare) / 2) * 2;
     }
     // Same number of spare pixels on both sides
     w -= (canvas.width - w) % 2;
@@ -339,7 +346,7 @@ export default class PhoneRenderer {
 
   // Where the shadow falls: its middle, half its size and which way is up.
   // One box for a slab (phone, tablet), two for a laptop: lid and base.
-  shadows(kit, m, at, lid, tumble) {
+  shadows(kit, { m, at, lid }, tumble) {
     const { W, H, T } = kit.spec.size;
     if (!lid) {
       const near = EYE / (EYE - at[2]);
@@ -376,66 +383,18 @@ export default class PhoneRenderer {
     ];
   }
 
-  /**
-   * One frame. pose: x y z yaw pitch roll as in the CSS transform, plus
-   *   device  which body            tumble  turn of the whole thing on screen
-   *   lid     how far a laptop is open, in degrees
-   *   rise    how far it is lifted along its own height (px)
-   */
-  draw(pose) {
-    if (!this.ready) return false;
-    const { gl, shadow, view } = this;
-    const kit = this.kits[pose.device || this.first];
-    if (!kit?.ready) return false;
-    const { x = 0, y = 0, z = 0, yaw = 0, pitch = 0, roll = 0, tumble = 0, rise = 0 } = pose;
-    const night = pose.night || 0;
+  // Where the body and, on a laptop, its lid are: how they are turned and
+  // their position
+  stand(kit, { x = 0, y = 0, z = 0, yaw = 0, pitch = 0, roll = 0, tumble = 0, rise = 0, lid = 109 }) {
     const m = tumble ? mul(turnZ(tumble), poseMatrix(yaw, pitch, roll)) : poseMatrix(yaw, pitch, roll);
     const at = rise ? place(m, [0, -rise, 0], [x, y, z]) : [x, y, z];
     const { hinge } = kit.spec;
-    const lid = hinge ? { m: mul(m, turnX((pose.lid ?? 109) - 90)), at: place(m, [0, hinge.Y, hinge.Z], at) } : null;
+    return { m, at, lid: hinge ? { m: mul(m, turnX(lid - 90)), at: place(m, [0, hinge.Y, hinge.Z], at) } : null };
+  }
 
-    gl.clearColor(0, 0, 0, 0);
-
-    /* Shadow first: small and soft, then laid down; the body goes over it */
-    const strength = (pose.shadow ?? 1) * mix(1, 0.9, night);
-    if (strength > 0.01) {
-      const u = shadow.uniforms;
-      gl.bindFramebuffer(gl.FRAMEBUFFER, this.softTarget);
-      gl.viewport(0, 0, SOFT_W, SOFT_H);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.useProgram(shadow.program);
-      gl.bindVertexArray(this.shadowShape);
-      gl.disable(gl.DEPTH_TEST);
-      gl.uniform2f(u.uView, view[0], view[1]);
-      gl.uniform1f(u.uLift, pose.lift ?? 1);
-      this.shadows(kit, m, at, lid, tumble).forEach(({ up, centre, half }, i, all) => {
-        if (i > 0) {
-          gl.enable(gl.BLEND);
-          gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-        }
-        gl.uniform1f(u.uStrength, all.length > 1 ? strength * 0.7 : strength);
-        gl.uniform2f(u.uCentre, centre[0], centre[1]);
-        gl.uniform2f(u.uHalf, half[0], half[1]);
-        gl.uniform2f(u.uAxis, up[0], up[1]);
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      });
-      gl.disable(gl.BLEND);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    }
-    gl.viewport(...this.area);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    if (strength > 0.01) {
-      const u = this.lay.uniforms;
-      gl.useProgram(this.lay.program);
-      gl.bindVertexArray(this.shadowShape);
-      gl.uniform2f(u.uView, view[0], view[1]);
-      gl.uniform3fv(u.uTint, mixColour(SHADE.day, SHADE.night, night));
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, this.soft);
-      gl.uniform1i(u.uSoft, 0);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    }
-
+  body(kit, { m, at, lid }, pose) {
+    const { gl, view } = this;
+    const night = pose.night || 0;
     const u = kit.uniforms;
     gl.useProgram(kit.program);
     gl.bindVertexArray(kit.shape);
@@ -467,6 +426,75 @@ export default class PhoneRenderer {
       gl.uniform3fv(u.uPos, moved ? lid.at : at);
       gl.drawElements(gl.TRIANGLES, part.count, gl.UNSIGNED_SHORT, part.first * 2);
     });
+  }
+
+  /**
+   * One frame. pose: x y z yaw pitch roll as in the CSS transform, plus
+   *   device  which body            tumble  turn of the whole thing on screen
+   *   lid     how far a laptop is open, in degrees
+   *   rise    how far it is lifted along its own height (px)
+   */
+  draw(pose) {
+    if (!this.ready) return false;
+    const { gl, shadow, view } = this;
+    const kit = this.kits[pose.device || this.first];
+    if (!kit?.ready) return false;
+    const { tumble = 0, night = 0 } = pose;
+    const stance = this.stand(kit, pose);
+
+    // The graphics chip finishes a shader only when it is first used, which can
+    // take a good part of a second. So a new body is drawn once on a single
+    // pixel, wiped below, while the device before it is still on show.
+    if (this.unused.length > 0) {
+      gl.viewport(0, 0, 1, 1);
+      this.unused.splice(0).forEach((other) => this.body(other, this.stand(other, pose), pose));
+    }
+
+    gl.clearColor(0, 0, 0, 0);
+
+    /* The shadow, small and soft */
+    const strength = (pose.shadow ?? 1) * mix(1, 0.9, night);
+    if (strength > 0.01) {
+      const u = shadow.uniforms;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.softTarget);
+      gl.viewport(0, 0, SOFT_W, SOFT_H);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.useProgram(shadow.program);
+      gl.bindVertexArray(this.shadowShape);
+      gl.disable(gl.DEPTH_TEST);
+      gl.uniform2f(u.uView, view[0], view[1]);
+      gl.uniform1f(u.uLift, pose.lift ?? 1);
+      this.shadows(kit, stance, tumble).forEach(({ up, centre, half }, i, all) => {
+        if (i > 0) {
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        }
+        gl.uniform1f(u.uStrength, all.length > 1 ? strength * 0.7 : strength);
+        gl.uniform2f(u.uCentre, centre[0], centre[1]);
+        gl.uniform2f(u.uHalf, half[0], half[1]);
+        gl.uniform2f(u.uAxis, up[0], up[1]);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      });
+      gl.disable(gl.BLEND);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+    gl.viewport(...this.area);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    this.body(kit, stance, pose);
+
+    /* The shadow is laid down last, behind it: only where the body left the
+       page free */
+    if (strength > 0.01) {
+      const to = this.lay.uniforms;
+      gl.useProgram(this.lay.program);
+      gl.bindVertexArray(this.shadowShape);
+      gl.uniform2f(to.uView, view[0], view[1]);
+      gl.uniform3fv(to.uTint, mixColour(SHADE.day, SHADE.night, night));
+      gl.bindTexture(gl.TEXTURE_2D, this.soft);
+      gl.uniform1i(to.uSoft, 0);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
     gl.bindVertexArray(null);
     return true;
   }

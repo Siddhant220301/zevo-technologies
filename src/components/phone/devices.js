@@ -54,7 +54,7 @@ export const LAPTOP_STANCE = {
   HINGE_Y: 180.5,
   HINGE_Z: -186,
   // Middle of the screen, measured from the hinge up the lid
-  SCREEN_Y: -193.5,
+  SCREEN_Y: -192,
   // Opening angle, in degrees
   OPEN: 109,
 };

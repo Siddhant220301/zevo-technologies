@@ -24,7 +24,7 @@ export default function PhoneDock({ active, labels = [], onApp, onEnquiry, devic
   if (onEnquiry) items.push({ index: ENQUIRY_INDEX, name: "Enquiry", open: onEnquiry });
 
   return (
-    <div className="phone-dock" role="toolbar" aria-label={devices.length > 1 ? "Apps and devices" : "Apps on the phone"}>
+    <div className={`phone-dock ${devices.length > 1 ? "has-devices" : ""}`} role="toolbar" aria-label={devices.length > 1 ? "Apps and devices" : "Apps on the phone"}>
       {items.map(({ index, name, open }) => (
         <button
           key={index}

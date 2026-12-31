@@ -2,7 +2,7 @@
    TABLET AND LAPTOP SCREENS (WideScreen.jsx, wideApps.jsx)
    Colours, rows, pills and buttons are the phone's (.pa-*, phone-apps.css);
    here are only the wider layouts. Screen areas: tablet 433 x 611, laptop
-   570 x 357. Nothing scrolls inside a device.
+   582 x 364. Nothing scrolls inside a device.
    ========================================================================= */
 
 .dx-app {
@@ -10,7 +10,24 @@
   inset: 0;
   display: flex;
   flex-direction: column;
+  background: var(--pa-bg);
+}
+
+.dx-app[data-on] {
   animation: dxOpen 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Built and waiting (useBuiltApps.js), behind the app on show. One that was
+   just open stays under the next while that fades in. */
+.dx-app:not([data-on]) {
+  visibility: hidden;
+  z-index: -1;
+  animation: dxUnder 0.5s;
+}
+
+/* (inherit: on a device that is out of sight it stays out of sight) */
+@keyframes dxUnder {
+  from, to { visibility: inherit; }
 }
 
 @keyframes dxOpen {

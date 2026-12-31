@@ -99,7 +99,8 @@ export const LAPTOP = {
   R: 25,
   N: 2.3,
   DECK_Y: LAPTOP_STANCE.DECK_Y,
-  SCREEN: { W: 568, H: 355, TOP: 13, R: 8 },
+  // The border is the same all round: 10 at the sides, 11 above and below
+  SCREEN: { W: 580, H: 362, TOP: 11, R: 11 },
 };
 export const HINGE = { Y: LAPTOP_STANCE.HINGE_Y, Z: LAPTOP_STANCE.HINGE_Z };
 
@@ -112,11 +113,11 @@ export function buildLaptopMesh() {
   const onBase = (x, y, h, nx, ny, nh) => ({ p: [x, DECK_Y - h, y], n: [nx, -nh, ny] });
   mesh.sweep(
     plate,
-    [...arc(1.5, -1.5, 1.5, 1.5, 0, HALF_PI, 4), ...arc(8, -(BASE_T - 7), 8, 7, HALF_PI, Math.PI, 7)],
+    [...arc(2, -1.8, 2, 1.8, 0, HALF_PI, 5), ...arc(8, -(BASE_T - 7), 8, 7, HALF_PI, Math.PI, 7)],
     onBase,
     MAT.SIDE
   );
-  mesh.face(plate, 1.5, 0, onBase, MAT.DECK);
+  mesh.face(plate, 2, 0, onBase, MAT.DECK);
   mesh.face(plate, 8, -BASE_T, onBase, MAT.UNDER);
   [
     [-1, -1],
@@ -158,9 +159,12 @@ export function buildLaptopMesh() {
 /* The keyboard: rows of keys, each [width in units, what is printed on it] */
 export const KEYBOARD = {
   // One unit = one key with its gap; every row adds up to 14.5
-  UNIT: 37.1,
-  GAP: 5,
-  TOP: 27,
+  UNIT: 34.6,
+  GAP: 4.2,
+  TOP: 26,
+  // Black bed the keys stand in, and the speakers on both sides of it
+  BED: 5,
+  SPEAKER: { W: 17, AWAY: 9 },
   ROWS: [
     { h: 20, keys: [[1.5, "esc"], ...Array.from({ length: 12 }, (_, i) => [1, `F${i + 1}`]), [1, "○"]] },
     { h: 33, keys: [..."`1234567890-="].map((c) => [1, c]).concat([[1.5, "delete"]]) },
@@ -172,5 +176,5 @@ export const KEYBOARD = {
       keys: [[1, "fn"], [1, "⌃"], [1, "⌥"], [1.25, "⌘"], [5.25, ""], [1.25, "⌘"], [1, "⌥"], [2.75 / 3, "◂"], [2.75 / 3, "↕"], [2.75 / 3, "▸"]],
     },
   ],
-  PAD: { W: 232, H: 142, BOTTOM: 12, R: 9 },
+  PAD: { W: 252, H: 146, BOTTOM: 10, R: 9 },
 };

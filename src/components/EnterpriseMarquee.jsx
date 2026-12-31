@@ -9,9 +9,9 @@ export default function EnterpriseMarquee({ sectionKey = "marquee", content = {}
   return (
     <div className="enterprise-marquee-wrap" id={sectionKey} data-section-id={sectionKey}>
       <div className="marquee-track">
-        {[0, 1].map((copy) =>
+        {[0, 1, 2].map((copy) =>
           items.map((item, i) => (
-            <span key={`${copy}-${i}-${item}`} className="marquee-item" aria-hidden={copy === 1}>
+            <span key={`${copy}-${i}-${item}`} className="marquee-item" aria-hidden={copy > 0}>
               {tidyLabel(item)}
               <i className="marquee-cut" aria-hidden="true" />
             </span>

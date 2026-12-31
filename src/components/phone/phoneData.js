@@ -112,6 +112,12 @@ export function appPosition(screen, face, erpPortal) {
   return face + (face === 0 && erpPortal === "doorbeen" ? 0.5 : 0);
 }
 
+// The other way round: the screen at a position
+export function screenAt(position) {
+  if (position === ENQUIRY_INDEX) return { screen: "enquiry", face: 0, erpPortal: "ips" };
+  return { screen: "app", face: Math.floor(position), erpPortal: position === 0.5 ? "doorbeen" : "ips" };
+}
+
 // Maps a #contact chip id to the matching mini-app index
 export const CHIP_TO_FACE = {
   erp: 0,

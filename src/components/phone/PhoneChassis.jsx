@@ -94,12 +94,6 @@ export default function PhoneChassis({
     if (body !== "pending") onBody?.(body);
   }, [body, onBody]);
 
-  useEffect(() => {
-    if (body !== "gl" || !rendererRef) return undefined;
-    const id = window.setTimeout(() => devices.forEach((name) => rendererRef.current?.prepare(name)), 700);
-    return () => window.clearTimeout(id);
-  }, [body, devices, rendererRef]);
-
   const natural = finish === "natural" || (finish !== "black" && isDark);
 
   return (

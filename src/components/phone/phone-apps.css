@@ -22,6 +22,7 @@
   --pa-orange-soft: rgba(238, 138, 31, 0.13);
   --pa-tabbar: rgba(249, 249, 251, 0.96);
   position: relative;
+  isolation: isolate;
   width: 100%;
   height: 100%;
   overflow: hidden;
@@ -130,6 +131,29 @@
   border-radius: 36px;
   animation: 0.66s both;
   will-change: transform;
+}
+
+/* The one coming in slides over the one going out */
+.pa-stage[data-role="enter"] {
+  z-index: 1;
+}
+
+/* Built and waiting (useBuiltApps.js) */
+.pa-stage[data-role="ready"] {
+  visibility: hidden;
+}
+
+/* The newest one is painted once, too faint to see, also on a device that is
+   out of sight. When its turn comes, its letters and pictures are ready. */
+.pa-stage[data-role="ready"][data-fresh],
+.dx-app[data-fresh]:not([data-on]),
+.phone-hit-zone:not([data-device="phone"]) .phone-screen .pa-stage[data-fresh],
+.phone-hit-zone:not([data-device="tablet"]) .device-screen--tablet .dx-app[data-fresh],
+.phone-hit-zone:not([data-device="laptop"]) .device-screen--laptop .dx-app[data-fresh] {
+  visibility: visible;
+  opacity: 0.002;
+  animation: none;
+  pointer-events: none;
 }
 
 [data-swap="next"] > .pa-stage[data-role="enter"] { animation-name: paSwipeInNext; }
@@ -1128,7 +1152,7 @@
   transition: height 0.6s cubic-bezier(0.2, 0.9, 0.2, 1);
 }
 
-.pa-player-wrap:has(.is-tall) {
+.pa-player-wrap[data-aspect="tall"] {
   height: 290px;
 }
 
@@ -1143,7 +1167,7 @@
 .pa-now b { display: block; font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
 .pa-now span { display: block; margin-top: 3px; font-size: 11px; line-height: 1.4; color: rgba(245, 245, 247, 0.64); }
 
-.pa-player-wrap:has(.is-tall) + .pa-now {
+.pa-player-wrap[data-aspect="tall"] + .pa-now {
   max-height: 0;
   opacity: 0;
 }

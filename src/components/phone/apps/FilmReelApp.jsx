@@ -95,7 +95,7 @@ export default function FilmReelApp({ onNotify, active = true }) {
           </div>
         </div>
 
-        <div className="pa-player-wrap">
+        <div className="pa-player-wrap" data-aspect={aspect}>
           <div className={`pa-player ${aspect === "wide" ? "is-wide" : "is-tall"} ${playing && active ? "" : "is-paused"}`}>
             <div key={chapter.id} className={`pa-scene is-${chapter.id}`}>
               <Image src={chapter.src} alt="" fill sizes="300px" />

@@ -10,7 +10,8 @@ import FilmReelApp from "@/components/phone/apps/FilmReelApp";
 import RestaurantPosApp from "@/components/phone/apps/RestaurantPosApp";
 import MobilePwaApp from "@/components/phone/apps/MobilePwaApp";
 import EnquiryApp from "@/components/phone/apps/EnquiryApp";
-import { appPosition } from "@/components/phone/phoneData";
+import { appPosition, screenAt } from "@/components/phone/phoneData";
+import { useBuiltApps } from "@/components/phone/useBuiltApps";
 import { tidyLabel } from "@/lib/labels";
 
 // Apps with a dark top area get a white status bar, as iOS does
@@ -99,7 +100,8 @@ export function PhoneDynamicIsland({ cueDismissed, islandToast, cueText }) {
   );
 }
 
-function AppScreen({ app, active, siteSettings, canSendFromSite, onNotify }) {
+const AppScreen = memo(function AppScreen({ position, active, siteSettings, canSendFromSite, onNotify }) {
+  const app = screenAt(position);
   if (app.screen === "enquiry") {
     return <EnquiryApp siteSettings={siteSettings} canSendFromSite={canSendFromSite} onNotify={onNotify} />;
   }
@@ -117,12 +119,14 @@ function AppScreen({ app, active, siteSettings, canSendFromSite, onNotify }) {
     default:
       return <ErpApp initialPortal={app.erpPortal} onNotify={onNotify} />;
   }
-}
+});
 
 /**
  * The phone's screen: a status bar over whichever app is open. Changing app
  * looks like the swipe along the home bar on a real phone: both apps shrink
  * into cards, slide past together and the new one grows to fill the screen.
+ *
+ * ahead and quiet: the apps to build before they are needed (useBuiltApps.js)
  */
 function PhoneOS({
   faceIndex = 0,
@@ -132,40 +136,47 @@ function PhoneOS({
   siteSettings = null,
   canSendFromSite = false,
   active = true,
+  ahead,
+  quiet,
   onUserInteract,
   onNotify,
 }) {
   const clock = useClock(active);
   const position = appPosition(screen, faceIndex, erpPortal);
   const [shown, setShown] = useState({
-    app: { position, screen, face: faceIndex, erpPortal },
+    app: position,
     leaving: null,
     direction: "next",
   });
 
   // Another app was opened: keep the old one on screen while the two swap
-  if (shown.app.position !== position) {
+  if (shown.app !== position) {
     setShown({
-      app: { position, screen, face: faceIndex, erpPortal },
+      app: position,
       leaving: shown.app,
-      direction: position > shown.app.position ? "next" : "prev",
+      direction: position > shown.app ? "next" : "prev",
     });
   }
 
   useEffect(() => {
-    if (!shown.leaving) return undefined;
+    if (shown.leaving === null) return undefined;
     const id = window.setTimeout(() => setShown((s) => ({ ...s, leaving: null })), SWIPE_MS);
     return () => window.clearTimeout(id);
   }, [shown.leaving]);
 
   const { app, leaving, direction } = shown;
-  const statusLight = isDark || (app.screen !== "enquiry" && LIGHT_STATUS_FACES.has(app.face));
-  const layers = leaving ? [leaving, app] : [app];
+  const { built, fresh } = useBuiltApps(app, ahead, quiet);
+  const swapping = leaving !== null;
+  const roleOf = (layer) => {
+    if (layer === app) return swapping ? "enter" : "open";
+    return layer === leaving ? "leave" : "ready";
+  };
+  const statusLight = isDark || LIGHT_STATUS_FACES.has(app);
 
   return (
     <div
       className={`pa-os ${isDark ? "is-dark" : "is-light"} ${statusLight ? "is-status-light" : ""}`}
-      data-swap={leaving ? direction : undefined}
+      data-swap={swapping ? direction : undefined}
       onClick={() => onUserInteract?.()}
     >
       <div className="pa-status">
@@ -173,15 +184,16 @@ function PhoneOS({
         <StatusIcons />
       </div>
 
-      {layers.map((layer) => (
+      {built.map((layer) => (
         <div
-          key={layer.position}
+          key={layer}
           className="pa-stage"
-          data-role={!leaving ? "open" : layer === app ? "enter" : "leave"}
+          data-role={roleOf(layer)}
+          data-fresh={layer === fresh ? "" : undefined}
           aria-hidden={layer === app ? undefined : true}
         >
           <AppScreen
-            app={layer}
+            position={layer}
             active={active && layer === app}
             siteSettings={siteSettings}
             canSendFromSite={canSendFromSite}

@@ -54,7 +54,7 @@ void main() {
   vMat = int(aMat + 0.5);
   // The same projection as CSS "perspective", so the live screen and this
   // body can never drift apart
-  gl_Position = vec4(w.x / uView.x, -w.y / uView.y, -w.z / 600.0 + 600.0 / uEye, (uEye - w.z) / uEye);
+  gl_Position = vec4(w.x / uView.x, -w.y / uView.y, -w.z / 1200.0 + 0.3, (uEye - w.z) / uEye);
 }`;
 
 // What every body's fragment shader starts with: inputs, the room and its
@@ -98,6 +98,8 @@ vec3 room(vec3 d, float rough, float lights) {
   vec3 c = mix(uFloor, uSky, smoothstep(-0.9, 0.9, -d.y));
   // The side of the room behind the visitor is in shade
   c *= 1.0 - 0.7 * smoothstep(0.1, 0.95, d.z) * (1.0 - rough);
+  // The glass over the live screen mirrors the room, not its lights
+  if (lights <= 0.0) return c;
   for (int i = 0; i < ${LIGHT_COUNT}; i++) {
     float k = dot(d, L_AT[i]);
     vec2 q = abs(vec2(dot(d, L_RIGHT[i]), dot(d, L_UP[i])) / max(k, 0.05)) - L_SIZE[i];

@@ -224,10 +224,10 @@ body.dark-chapter .phone-glow {
 }
 
 .device-screen--laptop {
-  width: 570px;
-  height: 357px;
-  margin: -178.5px 0 0 -285px;
-  border-radius: 9px;
+  width: 582px;
+  height: 364px;
+  margin: -182px 0 0 -291px;
+  border-radius: 12px;
 }
 
 [data-device="tablet"] .device-screen--tablet,
@@ -477,11 +477,11 @@ body.dark-chapter .phone-glow {
 }
 
 /* On a phone's narrow screen everything moves a little closer */
-.phone-stage-rig.is-inline .phone-dock:has(.phone-dock-devices) {
+.phone-stage-rig.is-inline .phone-dock.has-devices {
   gap: 0;
 }
 
-.phone-stage-rig.is-inline .phone-dock:has(.phone-dock-devices) .phone-dock-app {
+.phone-stage-rig.is-inline .phone-dock.has-devices .phone-dock-app {
   width: 36px;
 }
 

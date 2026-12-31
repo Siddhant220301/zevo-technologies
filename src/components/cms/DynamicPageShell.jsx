@@ -6,6 +6,7 @@ import "@/components/phone/phone.css";
 import Footer from "@/components/Footer";
 import MobileActionBar from "@/components/MobileActionBar";
 import MotionDirector from "@/components/MotionDirector";
+import Rehearsal from "@/components/Rehearsal";
 import ScrollThemeDirector from "@/components/ScrollThemeDirector";
 import SmoothScroll from "@/components/SmoothScroll";
 import TopRail from "@/components/TopRail";
@@ -86,6 +87,7 @@ export default function DynamicPageShell({
       <VisitorTracker activeSector={activeSector} />
       <LeadCaptureDrawer siteSettings={siteSettings} />
       <MobileActionBar href={actionHref} untilId={untilId} />
+      <Rehearsal />
     </DieStageProvider>
   );
 }

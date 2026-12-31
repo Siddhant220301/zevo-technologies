@@ -5,6 +5,7 @@ import { Smartphone } from "lucide-react";
 import MobileMenu from "@/components/MobileMenu";
 import SectionLink from "@/components/SectionLink";
 import ZevoLogo from "@/components/ZevoLogo";
+import { everyFrame, scrollNow } from "@/lib/clock";
 import { DEFAULT_SITE_SETTINGS } from "@/lib/cms/defaults";
 import { tidyLabel } from "@/lib/labels";
 
@@ -31,15 +32,15 @@ export default function TopRail({ onRollDice, home = true, siteSettings = DEFAUL
   const [ribbonDismissed, setRibbonDismissed] = useState(false);
 
   useEffect(() => {
+    // Only on phones and tablets the header steps aside while reading on
     const compact = window.matchMedia("(max-width: 1024px)");
     let lastY = window.scrollY;
-    let frame = 0;
 
     const update = () => {
-      frame = 0;
       const rail = railRef.current;
       if (!rail) return;
-      const y = window.scrollY;
+      const y = scrollNow();
+      if (y === lastY) return;
       const open = document.documentElement.classList.contains("menu-open");
       const hide = compact.matches && !open && y > 160 && y > lastY + 4;
       const show = !compact.matches || open || y < lastY - 4 || y <= 160;
@@ -48,14 +49,7 @@ export default function TopRail({ onRollDice, home = true, siteSettings = DEFAUL
       lastY = y;
     };
 
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", onScroll);
-    };
+    return everyFrame(update);
   }, []);
 
   const handleRollClick = () => {

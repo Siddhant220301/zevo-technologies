@@ -8,9 +8,9 @@ import { FRAGMENT_HEAD, LIGHTING, SURFACE, lensGlass, num } from "./phoneShaders
 // titanium. Space black, or silver where the phone is natural titanium.
 const ALUMINIUM = `
 void aluminium(inout vec3 shine, inout vec3 albedo, inout float rough) {
-  shine = mix(vec3(0.112, 0.115, 0.128), vec3(0.610, 0.613, 0.632), uFinish);
-  albedo = mix(vec3(0.006, 0.006, 0.0075), vec3(0.050, 0.051, 0.055), uFinish);
-  rough = 0.44;
+  shine = mix(vec3(0.066, 0.068, 0.078), vec3(0.560, 0.565, 0.590), uFinish);
+  albedo = mix(vec3(0.004, 0.004, 0.0055), vec3(0.150, 0.152, 0.162), uFinish);
+  rough = 0.42;
 }`;
 
 const WORDMARK = `
@@ -33,7 +33,11 @@ float sdBody(vec2 p, float inset, float r) {
 }
 
 void main() {
-${SURFACE}
+${SURFACE}  // (read before the materials part ways: a chip that has to look something up
+  // inside one of them works out all of them)
+  vec2 behind = vec2(-vLocal.x, vLocal.y);
+  vec2 logo = texture(uLogo, behind / vec2(152.0, 38.0) + 0.5).rg;
+
   if (vMat == ${MAT.FRAME} || vMat == ${MAT.KEY}) {
     vec3 p = vLocal;
     aluminium(shine, albedo, rough);
@@ -78,8 +82,6 @@ ${TABLET_KEYS.map((k) =>
     pane = true;
     rim = d;
   } else if (vMat == ${MAT.BACK}) {
-    vec2 behind = vec2(-vLocal.x, vLocal.y);
-    vec2 logo = texture(uLogo, behind / vec2(152.0, 38.0) + 0.5).rg;
     aluminium(shine, albedo, rough);
     rough = 0.6;
     // Shade round the camera and at the rim
@@ -113,20 +115,28 @@ float sdBox(vec2 p, vec2 b, float r) {
 }
 
 void main() {
-${SURFACE}
+${SURFACE}  // (read before the materials part ways, as above)
+  vec3 turns = fwidth(vNormal);
+  vec3 art = texture(uArt, vUv / vec2(${num(W)}, ${num(D)}) + 0.5).rgb;
+  vec2 logo = texture(uLogo, vec2(-vLocal.x, vLocal.y + ${num(D / 2)}) / vec2(172.0, 43.0) + 0.5).rg;
+
   if (vMat == ${MAT.SIDE}) {
+    // The polished edge: a bright line round the whole body. Where it turns
+    // faster than the picture can show, it mirrors softly, so the line stays
+    // whole and doesn't sparkle while the laptop moves.
     aluminium(shine, albedo, rough);
-    rough = 0.26;
-    brush = uRot[0] * 0.5;
+    shine *= 1.18;
+    rough = mix(0.2, 0.66, smoothstep(0.08, 0.7, max(turns.x, max(turns.y, turns.z))));
+    brush = uRot[0] * 0.4;
   } else if (vMat == ${MAT.DECK}) {
     aluminium(shine, albedo, rough);
-    vec3 art = texture(uArt, vUv / vec2(${num(W)}, ${num(D)}) + 0.5).rgb;
-    shade = 1.0 - 0.86 * art.b;
-    shine = mix(shine, vec3(0.013, 0.0135, 0.016), art.r);
-    albedo = mix(albedo, vec3(0.0032, 0.0034, 0.0042), art.r);
-    rough = mix(0.52, 0.6, art.r);
+    // On the metal blue is shade; on the black parts it is how light they are
+    shade = 1.0 - 0.9 * art.b * (1.0 - art.r);
+    shine = mix(shine, vec3(0.012, 0.0125, 0.015) * (0.3 + 1.7 * art.b), art.r);
+    albedo = mix(albedo, vec3(0.0085, 0.0088, 0.0105) * art.b, art.r);
+    rough = mix(0.48, 0.55, art.r);
     // Printed letters, softly lit from below
-    albedo = mix(albedo, vec3(0.55), art.g);
+    albedo = mix(albedo, vec3(0.42), art.g);
     emit = art.g * vec3(0.10, 0.105, 0.12) * uGlow;
     // The display lights the back of the deck
     float back = vLocal.z + ${num(D / 2)};
@@ -140,8 +150,6 @@ ${SURFACE}
     float seam = sdBox(vLocal.xz, vec2(${num(W / 2 - 14)}, ${num(D / 2 - 14)}), 18.0);
     shade = 1.0 - 0.6 * line(seam, 0.6, aa);
   } else if (vMat == ${MAT.LID_BACK}) {
-    vec2 behind = vec2(-vLocal.x, vLocal.y + ${num(D / 2)});
-    vec2 logo = texture(uLogo, behind / vec2(172.0, 43.0) + 0.5).rg;
     aluminium(shine, albedo, rough);
     rough = 0.58;
 ${WORDMARK}

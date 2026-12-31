@@ -27,7 +27,7 @@ const TURNS = [
   { value: 15, label: "Scrolling, and every 15 seconds" },
 ];
 const FINISHES = [
-  { id: "auto", label: "Automatic", hint: "Dark metal on light sections, light metal on dark ones" },
+  { id: "auto", label: "Automatic", hint: "Dark metal on light sections, light metal on dark ones; the laptop is always silver" },
   { id: "black", label: "Space Black", hint: "Always the dark metal" },
   { id: "natural", label: "Natural Titanium", hint: "Always the light metal (silver on tablet and laptop)" },
 ];
@@ -48,7 +48,7 @@ function PhonePreview({ phone, devices, device, onDevice, previewApp, onPreviewA
     const laptop = device === "laptop";
     const pose = { device, yaw, pitch: laptop ? -13 : 4, roll: 0, lid: LAPTOP_STANCE.OPEN };
     if (chassisRef.current) chassisRef.current.style.transform = `rotateY(${yaw}deg) rotateX(${pose.pitch}deg)`;
-    const natural = phone.finish === "natural" || (phone.finish !== "black" && previewDark);
+    const natural = phone.finish === "natural" || (phone.finish !== "black" && (previewDark || laptop));
     let waiting = 0;
     const draw = () => {
       const renderer = rendererRef.current;

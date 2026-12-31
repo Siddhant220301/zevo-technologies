@@ -300,6 +300,7 @@
 /* Pictures that drift a little against the scroll need room to move */
 .has-drift img {
   scale: 1.1;
+  will-change: translate;
 }
 
 /* =========================================================================
@@ -665,9 +666,7 @@ textarea.form-input {
   font-weight: 600;
   white-space: nowrap;
   color: var(--ink);
-  background: color-mix(in srgb, var(--surface-card) 88%, transparent);
-  -webkit-backdrop-filter: blur(18px) saturate(1.6);
-  backdrop-filter: blur(18px) saturate(1.6);
+  background: color-mix(in srgb, var(--surface-card) 97%, transparent);
   box-shadow: 0 0 0 0.5px var(--line), 0 18px 40px -16px rgba(28, 20, 96, 0.4);
   transition: opacity 0.35s ease, transform 0.5s var(--ease-smooth);
 }
@@ -703,7 +702,7 @@ textarea.form-input {
 }
 
 /* The form itself is on screen: the shortcut to it steps aside */
-body:has(.phone-stage-rig[data-docked]) .zevo-lead-pill {
+body.phone-docked .zevo-lead-pill {
   opacity: 0;
   pointer-events: none;
 }

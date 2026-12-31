@@ -21,10 +21,10 @@ const maxScale = (H) => mix(1.12, 1.36, clamp((H - 1080) / 300, 0, 1));
 // Resting pose: the screen turns towards the text it stands next to
 const REST = { yaw: 27, pitch: 5, roll: 1.4 };
 
-// The gap between two sections, as a share of the screen height, when the
-// phone sets off and when it has arrived
-const LEAVE = 0.86;
-const ARRIVE = 0.36;
+// Where the gap between two sections is on the screen (share of its height)
+// when the phone sets off and when it has arrived
+const LEAVE = 0.9;
+const ARRIVE = 0.32;
 
 const pose = (side) => ({
   yaw: -side * REST.yaw,
@@ -96,7 +96,7 @@ export function buildStagePath({ appFor, contactDock }) {
     const bottom = rect.bottom + window.scrollY;
     const id = el.dataset.sectionId || el.id || `section-${i}`;
     const form = id === "contact" && contactDock ? el.querySelector(".contact-form-col") : null;
-    sections.push({ id, top, enquiry: Boolean(form), ...appFor(id, el) });
+    sections.push({ id, el, top, enquiry: Boolean(form), ...appFor(id, el) });
 
     // At the enquiry form the phone lands in the form's column, turns to face
     // the visitor and from then on belongs to the page: it scrolls with it
@@ -197,6 +197,7 @@ const heightAt = (rest, scroll) => (rest.page !== undefined ? rest.page - scroll
  * The pose for one scroll position.
  *   follow  how far the phone already belongs to the page (0 = stays on the
  *           screen, 1 = scrolls with the page)
+ *   cross   on the way between two sections: { a, b, t } (t 0 at a, 1 at b)
  */
 export function samplePath(path, scroll) {
   const pose = sampleRests(path.rests, scroll);
@@ -227,6 +228,8 @@ function sampleRests(rests, scroll) {
   const turn = ease((t - 0.14) / 0.86);
   const crossing = Math.min(1, Math.abs(b.cx - a.cx) / 420);
   return {
+    id: t < 0.5 ? a.id : b.id,
+    cross: { a: a.id, b: b.id, t, side: a.yaw < 0 ? -1 : 1 },
     cx: mix(a.cx, b.cx, e),
     cy: mix(heightAt(a, scroll), heightAt(b, scroll), e),
     scale: mix(a.scale, b.scale, e),

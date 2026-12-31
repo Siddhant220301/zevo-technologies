@@ -194,8 +194,18 @@
   will-change: transform;
 }
 
+/* (three copies of the line: one drifts out, the others fill any screen) */
 @keyframes marquee-drift {
-  to { transform: translate3d(-50%, 0, 0); }
+  to { transform: translate3d(-33.3333%, 0, 0); }
+}
+
+/* Out of view it rests (MotionDirector.jsx), and so does the dot above */
+.enterprise-marquee-wrap.is-away .marquee-track {
+  animation-play-state: paused;
+}
+
+.top-rail.is-compact ~ main .live-dot::after {
+  animation: none;
 }
 
 .marquee-item {
