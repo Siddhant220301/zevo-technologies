@@ -137,6 +137,9 @@
 }
 
 .adm-main {
+  /* No 3D device behind the admin: its content area takes the mouse (the
+     site's own main lets it through, see globals.css) */
+  pointer-events: auto;
   min-width: 0;
   padding: 28px 34px 56px;
 }

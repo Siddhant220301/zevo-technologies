@@ -201,6 +201,12 @@ main {
   pointer-events: none;
 }
 
+/* The gaps let the mouse through to the 3D device behind; everything that can
+   be used always takes it, wherever it stands */
+main :is(a, button, input, select, textarea, label, summary) {
+  pointer-events: auto;
+}
+
 .interactive-zone,
 .section-header-left,
 .section-header-right,
